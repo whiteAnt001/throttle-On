@@ -1,0 +1,77 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { loginStep } from '@/api/auth';
+import { ApiError } from '@/api/client';
+import { getMember, type Member } from '@/api/members';
+import { getMemberReviews, type ReviewSummary } from '@/api/reviews';
+import { ReceivedReviews } from '@/components/received-reviews';
+import { colors, font, fontSize, radius } from '@/theme';
+
+export default function MemberScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [member, setMember] = useState<Member>();
+  const [reviews, setReviews] = useState<ReviewSummary>();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    Promise.all([getMember(Number(id)), getMemberReviews(Number(id))])
+      .then(([loadedMember, loadedReviews]) => {
+        setMember(loadedMember);
+        setReviews(loadedReviews);
+      })
+      .catch((e) => {
+        const step = loginStep(e, `/members/${id}`);
+        if (step) return router.replace(step);
+        const notFound = e instanceof ApiError && e.status === 404;
+        setError(notFound ? e.message : '프로필을 불러오지 못했어요. 잠시 후 다시 열어주세요.');
+      });
+  }, [id, router]);
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {error !== '' && <Text style={styles.sub}>{error}</Text>}
+        {member && (
+          <View style={styles.heading}>
+            <Text style={styles.nickname}>{member.nickname}</Text>
+            <Text style={styles.sub}>{member.bike}</Text>
+            {member.intro !== '' && <Text style={styles.intro}>{member.intro}</Text>}
+          </View>
+        )}
+        {reviews && (
+          <View style={styles.card}>
+            <ReceivedReviews summary={reviews} />
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 24,
+    gap: 12,
+  },
+  heading: { gap: 8, paddingBottom: 8 },
+  nickname: { color: colors.text, fontFamily: font.medium, fontSize: fontSize.greeting },
+  sub: { color: colors.textSub, fontFamily: font.regular, fontSize: fontSize.body },
+  intro: {
+    color: colors.text,
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    lineHeight: 25,
+    paddingTop: 4,
+  },
+  card: { padding: 20, borderRadius: radius, backgroundColor: colors.card },
+});

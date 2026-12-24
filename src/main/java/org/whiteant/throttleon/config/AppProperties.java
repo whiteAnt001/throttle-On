@@ -1,0 +1,13 @@
+package org.whiteant.throttleon.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.util.List;
+
+/**
+ * @param webOrigins        API를 호출할 수 있는 웹 주소 패턴
+ * @param loginRedirectUris 로그인 후 돌아갈 수 있는 앱 주소
+ */
+@ConfigurationProperties("app")
+public record AppProperties(List<String> webOrigins, List<String> loginRedirectUris) {
+}

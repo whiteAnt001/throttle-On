@@ -1,0 +1,94 @@
+package org.whiteant.throttleon.ride;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.whiteant.throttleon.member.Member;
+import org.whiteant.throttleon.member.MemberResponse;
+import org.whiteant.throttleon.member.MemberService;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class RideService {
+
+    private final RideRepository rideRepository;
+    private final MemberService memberService;
+    private final Clock clock;
+
+    /** 오늘 아직 출발하지 않은 벙 */
+    public List<RideResponse> findToday(Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime tomorrow = now.toLocalDate().plusDays(1).atStartOfDay();
+        return rideRepository.findByDepartureAtGreaterThanAndDepartureAtLessThanOrderByDepartureAt(now, tomorrow)
+                .stream()
+                .map(ride -> RideResponse.of(ride, memberId, now))
+                .toList();
+    }
+
+    public RideResponse find(Long id, Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return rideRepository.findById(id)
+                .map(ride -> RideResponse.of(ride, memberId, now))
+                .orElseThrow(this::notFound);
+    }
+
+    /** 벙을 연 사람을 뺀 참여자 */
+    public List<MemberResponse> findGuests(Long id) {
+        Ride ride = rideRepository.findById(id).orElseThrow(this::notFound);
+        return memberService.findAll(ride.getMemberIds()).stream()
+                .filter(member -> !member.id().equals(ride.getHost().getId()))
+                .toList();
+    }
+
+    @Transactional
+    public RideResponse create(RideCreateRequest request, Long memberId) {
+        Member host = memberService.getWithProfile(memberId);
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime departureAt = now.toLocalDate().atTime(request.departureTime());
+        if (!departureAt.isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미 지난 시간이에요. 출발 시간을 바꿔주세요.");
+        }
+
+        Ride ride = rideRepository.save(Ride.builder()
+                .kind(request.kind())
+                .region(request.region())
+                .departureAt(departureAt)
+                .destination(request.destination().strip())
+                .meetingPoint(request.meetingPoint().strip())
+                .cc(request.cc())
+                .pace(request.pace())
+                .capacity(request.capacity())
+                .comment(request.comment().strip())
+                .host(host)
+                .build());
+        return RideResponse.of(ride, memberId, now);
+    }
+
+    @Transactional
+    public RideResponse join(Long id, Long memberId) {
+        memberService.getWithProfile(memberId);
+        LocalDateTime now = LocalDateTime.now(clock);
+        Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
+        if (!ride.isJoinedBy(memberId)) {
+            if (ride.isDeparted(now)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 출발한 벙이에요.");
+            }
+            if (ride.isFull()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "자리가 모두 찼어요.");
+            }
+            ride.join(memberId);
+        }
+        return RideResponse.of(ride, memberId, now);
+    }
+
+    private ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "찾으시는 벙이 없어요.");
+    }
+}

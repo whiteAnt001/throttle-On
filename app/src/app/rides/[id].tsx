@@ -1,0 +1,222 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ChevronRight } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { loginStep } from '@/api/auth';
+import { ApiError } from '@/api/client';
+import type { Member } from '@/api/members';
+import { getHostReviews, type ReviewSummary } from '@/api/reviews';
+import { formatDate, getGuests, getRide, joinRide, type Ride } from '@/api/rides';
+import { KindIcon } from '@/components/kind-icon';
+import { MemberRow } from '@/components/member-row';
+import { ReceivedReviews } from '@/components/received-reviews';
+import { colors, font, fontSize, radius } from '@/theme';
+
+export default function RideDetailScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [ride, setRide] = useState<Ride | null>();
+  const [guests, setGuests] = useState<Member[]>([]);
+  const [hostReviews, setHostReviews] = useState<ReviewSummary>();
+  const [error, setError] = useState('');
+  const [joining, setJoining] = useState(false);
+
+  useEffect(() => {
+    getRide(Number(id))
+      .then(setRide)
+      .catch(() => setError('벙을 불러오지 못했어요. 잠시 후 다시 열어주세요.'));
+    // 평가를 못 불러와도 벙 정보는 볼 수 있어야 해서 오류를 따로 알리지 않는다.
+    getHostReviews(Number(id))
+      .then(setHostReviews)
+      .catch(() => {});
+  }, [id]);
+
+  const rideId = ride?.id;
+  const joined = ride?.joined;
+  useEffect(() => {
+    if (rideId === undefined) return;
+    // 로그인하지 않았으면 참여자를 볼 수 없으니 인원수만 보여준다.
+    getGuests(rideId)
+      .then(setGuests)
+      .catch(() => setGuests([]));
+  }, [rideId, joined]);
+
+  if (!ride) {
+    const message = ride === null ? '찾으시는 벙이 없어요.' : error;
+    return message !== '' && <Text style={styles.notFound}>{message}</Text>;
+  }
+
+  const isFull = ride.joined >= ride.capacity;
+  const canReview = ride.isDeparted && ride.isJoined && ride.joined > 1;
+  const disabled = !canReview && (ride.isDeparted || ride.isJoined || isFull || joining);
+
+  const buttonText = () => {
+    if (canReview) return '같이 탄 사람 평가하기';
+    if (ride.isDeparted) return '이미 출발했어요';
+    if (ride.isJoined) return '참여 중이에요';
+    return isFull ? '마감됐어요' : '참여하기';
+  };
+
+  const openReview = () =>
+    router.push({ pathname: '/rides/[id]/review', params: { id: ride.id } });
+
+  const join = async () => {
+    setError('');
+    setJoining(true);
+    try {
+      setRide(await joinRide(ride.id));
+    } catch (e) {
+      const step = loginStep(e, `/rides/${ride.id}`);
+      if (step) return router.push(step);
+      // 409는 그사이 마감됐거나 출발한 경우라 서버 문구를 그대로 보여주고 최신 상태로 바꾼다.
+      if (e instanceof ApiError && e.status === 409) {
+        setError(e.message);
+        getRide(ride.id).then(setRide).catch(() => {});
+      } else {
+        setError('참여하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const openMap = () =>
+    Linking.openURL(`https://map.kakao.com/link/search/${encodeURIComponent(ride.meetingPoint)}`);
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.heading}>
+          <View style={styles.kind}>
+            <KindIcon kind={ride.kind} color={colors.accent} />
+            <Text style={styles.label}>{ride.kind}</Text>
+          </View>
+          <Text style={styles.destination}>{ride.destination}</Text>
+          <Text style={styles.label}>{formatDate(ride.departureDate)} {ride.departureTime} 출발</Text>
+        </View>
+
+        <View style={styles.card}>
+          {ride.comment !== '' && <Text style={styles.comment}>{ride.comment}</Text>}
+          <MemberRow id={ride.hostId} nickname={ride.hostName} bike={ride.hostBike} />
+          {hostReviews && <ReceivedReviews summary={hostReviews} />}
+        </View>
+
+        <Pressable
+          accessibilityRole="link"
+          onPress={openMap}
+          style={({ pressed }) => [styles.card, styles.place, pressed && styles.pressed]}>
+          <View style={styles.placeText}>
+            <Text style={styles.label}>집결지</Text>
+            <Text style={styles.value}>{ride.meetingPoint}</Text>
+          </View>
+          <Text style={styles.mapLink}>지도 보기</Text>
+          <ChevronRight size={18} color={colors.accent} strokeWidth={1.5} />
+        </Pressable>
+
+        <View style={[styles.card, styles.info]}>
+          <View style={styles.infoRow}>
+            <Text style={styles.label}>배기량</Text>
+            <Text style={styles.value}>{ride.cc}</Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.label}>페이스</Text>
+            <Text style={styles.value}>{ride.pace}</Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.label}>인원</Text>
+            <Text style={styles.value}>
+              {ride.joined}/{ride.capacity}명
+            </Text>
+          </View>
+        </View>
+
+        {guests.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.label}>같이 타는 사람</Text>
+            {guests.map(({ id, nickname, bike }) => (
+              <MemberRow key={id} id={id} nickname={nickname} bike={bike} />
+            ))}
+          </View>
+        )}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        {error !== '' && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={disabled}
+          onPress={canReview ? openReview : join}
+          style={({ pressed }) => [
+            styles.button,
+            disabled && styles.buttonDisabled,
+            pressed && styles.pressed,
+          ]}>
+          <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>
+            {buttonText()}
+          </Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    gap: 12,
+  },
+  heading: { gap: 8, paddingTop: 8, paddingBottom: 12 },
+  kind: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  destination: { color: colors.text, fontFamily: font.medium, fontSize: fontSize.greeting },
+  card: { padding: 20, borderRadius: radius, backgroundColor: colors.card, gap: 10 },
+  comment: {
+    color: colors.text,
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    lineHeight: 25,
+  },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  placeText: { flex: 1, gap: 6 },
+  mapLink: { color: colors.accent, fontFamily: font.medium, fontSize: fontSize.small },
+  info: { gap: 16 },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: { color: colors.textSub, fontFamily: font.regular, fontSize: fontSize.small },
+  value: { color: colors.text, fontFamily: font.medium, fontSize: fontSize.body },
+  footer: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  error: { color: colors.text, fontFamily: font.medium, fontSize: fontSize.body },
+  button: {
+    minHeight: 56,
+    borderRadius: radius,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  buttonDisabled: { backgroundColor: colors.card },
+  buttonText: { color: colors.onAccent, fontFamily: font.medium, fontSize: fontSize.body },
+  buttonTextDisabled: { color: colors.textSub },
+  pressed: { opacity: 0.6 },
+  notFound: {
+    color: colors.textSub,
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    padding: 20,
+  },
+});
