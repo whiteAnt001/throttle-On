@@ -31,6 +31,20 @@ public class SecurityConfig {
 
     private final AppProperties appProperties;
 
+    /** 테스트 로그인. /api/** 보다 먼저 확인해야 한다. */
+    @Bean
+    @Order(0)
+    @Profile("local")
+    public SecurityFilterChain devLoginFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/api/dev/**")
+                .cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .build();
+    }
+
     /** 앱이 토큰으로 호출하는 API */
     @Bean
     @Order(1)

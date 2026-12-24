@@ -65,6 +65,14 @@ export async function finishLogin(code: string): Promise<string | undefined> {
   return returnTo;
 }
 
+/** 카카오 없이 테스트 회원으로 로그인한다. 서버의 local 프로필에서만 된다. */
+export async function devLogin(number: number) {
+  const response = await fetch(`${baseUrl}/api/dev/login/${number}`, { method: 'POST' });
+  if (!response.ok) throw new ApiError(response.status, '');
+  const { token } = await response.json();
+  await saveToken(token);
+}
+
 export function getMe() {
   return request<Me>('/me');
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { startLogin } from '@/api/auth';
+import { devLogin, safePath, startLogin } from '@/api/auth';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function LoginScreen() {
@@ -18,6 +18,13 @@ export default function LoginScreen() {
         if (next) router.replace(next);
       })
       .catch(() => setError('로그인을 시작하지 못했어요. 다시 시도해 주세요.'));
+  };
+
+  const loginAsTester = (number: number) => {
+    setError('');
+    devLogin(number)
+      .then(() => router.dismissTo(safePath(returnTo)))
+      .catch(() => setError('테스트 로그인에 실패했어요. 서버가 local로 켜져 있는지 봐주세요.'));
   };
 
   return (
@@ -38,6 +45,19 @@ export default function LoginScreen() {
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.buttonText}>카카오로 로그인</Text>
         </Pressable>
+        {__DEV__ && (
+          <View style={styles.testers}>
+            {[1, 2, 3, 4, 5].map((number) => (
+              <Pressable
+                key={number}
+                accessibilityRole="button"
+                onPress={() => loginAsTester(number)}
+                style={({ pressed }) => [styles.tester, pressed && styles.pressed]}>
+                <Text style={styles.testerText}>테스트{number}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -65,5 +85,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   buttonText: { color: colors.onAccent, fontFamily: font.medium, fontSize: fontSize.body },
+  testers: { flexDirection: 'row', gap: 6 },
+  tester: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: colors.card,
+  },
+  testerText: { color: colors.text, fontFamily: font.regular, fontSize: fontSize.small },
   pressed: { opacity: 0.6 },
 });

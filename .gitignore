@@ -43,3 +43,6 @@ bin/
 
 ### H2 local data ###
 /data/
+
+### 설정 파일은 저장소에 올리지 않는다 ###
+/src/main/resources/application*.yaml
