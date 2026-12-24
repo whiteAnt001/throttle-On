@@ -19,7 +19,8 @@ export default function LoginCallbackScreen() {
     const finish = async () => {
       const returnTo = await finishLogin(code);
       const me = await getMe();
-      if (me.nickname) router.replace(safePath(returnTo));
+      // 로그인 전에 보던 화면이 뒤에 남아 있으면 그 화면으로 돌아간다.
+      if (me.nickname) router.dismissTo(safePath(returnTo));
       else router.replace({ pathname: '/profile', params: { returnTo } });
     };
     finish().catch(() => setFailed(true));

@@ -1,6 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -25,15 +25,19 @@ export default function RideDetailScreen() {
   const [confirming, setConfirming] = useState(false);
   const [myId, setMyId] = useState<number>();
 
-  useEffect(() => {
-    getRide(Number(id))
-      .then(setRide)
-      .catch(() => setError('벙을 불러오지 못했어요. 잠시 후 다시 열어주세요.'));
-    // 평가를 못 불러와도 벙 정보는 볼 수 있어야 해서 오류를 따로 알리지 않는다.
-    getHostReviews(Number(id))
-      .then(setHostReviews)
-      .catch(() => {});
-  }, [id]);
+  // 로그인하고 돌아왔을 때도 내 참여 상태가 맞도록 화면이 보일 때마다 불러온다.
+  useFocusEffect(
+    useCallback(() => {
+      setError('');
+      getRide(Number(id))
+        .then(setRide)
+        .catch(() => setError('벙을 불러오지 못했어요. 잠시 후 다시 열어주세요.'));
+      // 평가를 못 불러와도 벙 정보는 볼 수 있어야 해서 오류를 따로 알리지 않는다.
+      getHostReviews(Number(id))
+        .then(setHostReviews)
+        .catch(() => {});
+    }, [id]),
+  );
 
   // 벙을 연 사람에게만 취소 버튼을 보여준다. 로그인 전이면 없는 채로 둔다.
   const isJoined = ride?.isJoined;
@@ -46,13 +50,15 @@ export default function RideDetailScreen() {
 
   const rideId = ride?.id;
   const joined = ride?.joined;
-  useEffect(() => {
-    if (rideId === undefined) return;
-    // 로그인하지 않았으면 참여자를 볼 수 없으니 인원수만 보여준다.
-    getGuests(rideId)
-      .then(setGuests)
-      .catch(() => setGuests([]));
-  }, [rideId, joined]);
+  useFocusEffect(
+    useCallback(() => {
+      if (rideId === undefined) return;
+      // 로그인하지 않았으면 참여자를 볼 수 없으니 인원수만 보여준다.
+      getGuests(rideId)
+        .then(setGuests)
+        .catch(() => setGuests([]));
+    }, [rideId, joined]),
+  );
 
   if (!ride) {
     const message = ride === null ? '찾으시는 벙이 없어요.' : error;

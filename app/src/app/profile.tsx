@@ -41,7 +41,7 @@ export default function ProfileScreen() {
     setSaving(true);
     try {
       await updateMe({ nickname: nickname.trim(), bike: bike.trim(), intro: intro.trim() });
-      router.replace(safePath(returnTo));
+      router.dismissTo(safePath(returnTo));
     } catch (e) {
       const step = loginStep(e, '/profile');
       if (step) return router.replace(step);

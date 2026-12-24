@@ -101,6 +101,9 @@ class AuthApiTest {
                         .param("redirectUri", "http://localhost:8081/login/callback"))
                 .andExpect(redirectedUrl("/oauth2/authorization/kakao"));
         mockMvc.perform(get("/login/start").param("challenge", CHALLENGE)
+                        .param("redirectUri", "exp://192.168.0.5:8081/--/login/callback"))
+                .andExpect(redirectedUrl("/oauth2/authorization/kakao"));
+        mockMvc.perform(get("/login/start").param("challenge", CHALLENGE)
                         .param("redirectUri", "https://evil.example/login/callback"))
                 .andExpect(status().isBadRequest());
     }

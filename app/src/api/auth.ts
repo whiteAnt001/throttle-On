@@ -1,8 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
 import type { Href } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 
-import { ApiError, baseUrl, clearToken, request, saveToken } from '@/api/client';
+import { ApiError, baseUrl, request } from '@/api/client';
+import { clearToken, saveToken } from '@/api/token';
 
 export type Me = { id: number; nickname: string | null; bike: string | null; intro: string };
 
@@ -13,8 +17,11 @@ export function safePath(path?: string): Href {
   return (path && /^\/(?![/\\])/.test(path) ? path : '/') as Href;
 }
 
-/** 카카오 로그인을 시작한다. 지금은 웹만 지원한다. */
-export async function startWebLogin(returnTo?: string) {
+/**
+ * 카카오 로그인을 시작한다. 끝나면 /login/callback 화면이 열린다.
+ * iOS만 그 화면이 저절로 열리지 않아서, 열어야 할 경로를 돌려준다.
+ */
+export async function startLogin(returnTo?: string): Promise<Href | null> {
   const verifier = Array.from(Crypto.getRandomBytes(32), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
@@ -24,11 +31,23 @@ export async function startWebLogin(returnTo?: string) {
   const challenge = digest.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   await AsyncStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, returnTo }));
 
-  const query = new URLSearchParams({
-    challenge,
-    redirectUri: `${window.location.origin}/login/callback`,
-  });
-  window.location.assign(`${baseUrl}/login/start?${query}`);
+  const isWeb = Platform.OS === 'web';
+  const redirectUri = isWeb
+    ? `${window.location.origin}/login/callback`
+    : Linking.createURL('/login/callback');
+  const url = `${baseUrl}/login/start?challenge=${challenge}&redirectUri=${encodeURIComponent(redirectUri)}`;
+
+  if (isWeb) {
+    window.location.assign(url);
+    return null;
+  }
+  const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
+  if (Platform.OS !== 'ios' || result.type !== 'success') return null;
+  const { code } = Linking.parse(result.url).queryParams ?? {};
+  return {
+    pathname: '/login/callback',
+    params: typeof code === 'string' ? { code } : {},
+  };
 }
 
 /** 카카오에서 돌아온 코드를 토큰으로 바꾸고, 돌아갈 경로를 알려준다. */

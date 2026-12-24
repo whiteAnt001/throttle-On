@@ -1,11 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+
+import { clearToken, loadToken } from '@/api/token';
 
 // 개발 중에는 Expo를 띄운 PC에서 Spring도 같이 돈다고 본다.
 const devHost = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
 export const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost}:8080`;
-
-const TOKEN_KEY = 'token';
 
 export class ApiError extends Error {
   constructor(
@@ -16,18 +15,10 @@ export class ApiError extends Error {
   }
 }
 
-export function saveToken(token: string) {
-  return AsyncStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken() {
-  return AsyncStorage.removeItem(TOKEN_KEY);
-}
-
 type Init = { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown };
 
 export async function request<T>(path: string, init?: Init): Promise<T> {
-  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  const token = await loadToken();
   const response = await fetch(`${baseUrl}/api/v1${path}`, {
     method: init?.method,
     headers: {

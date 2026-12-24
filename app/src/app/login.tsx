@@ -1,19 +1,23 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { startWebLogin } from '@/api/auth';
+import { startLogin } from '@/api/auth';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function LoginScreen() {
+  const router = useRouter();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const [error, setError] = useState('');
 
   const login = () => {
-    if (Platform.OS !== 'web') return setError('폰 로그인은 아직 준비 중이에요.');
     setError('');
-    startWebLogin(returnTo).catch(() => setError('로그인을 시작하지 못했어요. 다시 시도해 주세요.'));
+    startLogin(returnTo)
+      .then((next) => {
+        if (next) router.replace(next);
+      })
+      .catch(() => setError('로그인을 시작하지 못했어요. 다시 시도해 주세요.'));
   };
 
   return (
