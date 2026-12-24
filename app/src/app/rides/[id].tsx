@@ -192,6 +192,16 @@ export default function RideDetailScreen() {
           </View>
         </View>
 
+        {ride.isChatOpen && (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push({ pathname: '/rides/[id]/chat', params: { id: ride.id } })}
+            style={({ pressed }) => [styles.card, styles.place, pressed && styles.pressed]}>
+            <Text style={[styles.value, styles.placeText]}>같이 타는 사람과 대화하기</Text>
+            <ChevronRight size={18} color={colors.accent} strokeWidth={1.5} />
+          </Pressable>
+        )}
+
         {ride.hasBlockedMember && ride.isJoined && !ride.isDeparted && !ride.isCanceled && (
           <Text style={styles.error}>차단한 사람도 이 벙에 참여 중이에요.</Text>
         )}

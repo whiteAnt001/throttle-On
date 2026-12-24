@@ -66,6 +66,18 @@ public class SecurityConfig {
                 .build();
     }
 
+    /** 채팅 연결. 토큰은 연결한 뒤 ChatSocketHandler가 확인한다. */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain chatFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/ws/**")
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .build();
+    }
+
     @Bean
     @Order(2)
     @Profile("local")

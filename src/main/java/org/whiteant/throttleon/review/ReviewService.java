@@ -36,13 +36,14 @@ public class ReviewService {
 
     /** 내가 다녀온 벙. 최근 것부터 보여준다. */
     public List<PastRideResponse> findPastRides(Long memberId) {
-        List<Ride> rides = rideRepository.findPast(memberId, LocalDateTime.now(clock), Limit.of(PAST_RIDE_LIMIT));
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Ride> rides = rideRepository.findPast(memberId, now, Limit.of(PAST_RIDE_LIMIT));
         Map<Long, Long> reviewed = reviewRepository
                 .findByReviewerIdAndRideIdIn(memberId, rides.stream().map(Ride::getId).toList())
                 .stream()
                 .collect(Collectors.groupingBy(Review::getRideId, Collectors.counting()));
         return rides.stream()
-                .map(ride -> PastRideResponse.of(ride, reviewed.getOrDefault(ride.getId(), 0L)))
+                .map(ride -> PastRideResponse.of(ride, reviewed.getOrDefault(ride.getId(), 0L), now))
                 .toList();
     }
 

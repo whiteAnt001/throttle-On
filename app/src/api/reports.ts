@@ -10,7 +10,7 @@ export const reasons = [
 ] as const;
 export type Reason = (typeof reasons)[number];
 
-export type ReportTarget = 'REVIEW' | 'MEMBER' | 'RIDE';
+export type ReportTarget = 'REVIEW' | 'MEMBER' | 'RIDE' | 'MESSAGE';
 
 type NewReport = { targetType: ReportTarget; targetId: number; reason: Reason; detail: string };
 

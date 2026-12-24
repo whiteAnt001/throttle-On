@@ -103,6 +103,10 @@ public class Ride {
         return !departureAt.isAfter(now);
     }
 
+    public boolean isChatOpen(LocalDateTime now) {
+        return now.isBefore(departureAt.plusDays(1));
+    }
+
     public void join(Long memberId) {
         memberIds.add(memberId);
     }

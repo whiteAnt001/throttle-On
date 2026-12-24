@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.whiteant.throttleon.auth.AuthService;
+import org.whiteant.throttleon.chat.ChatMessage;
+import org.whiteant.throttleon.chat.ChatMessageRepository;
 import org.whiteant.throttleon.config.AppProperties;
 import org.whiteant.throttleon.member.Member;
 import org.whiteant.throttleon.member.MemberRepository;
@@ -37,6 +39,7 @@ public class AdminService {
     private final ReviewRepository reviewRepository;
     private final RideRepository rideRepository;
     private final MemberRepository memberRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final RideService rideService;
     private final AuthService authService;
     private final AppProperties appProperties;
@@ -68,7 +71,7 @@ public class AdminService {
             case DISMISS -> { }
             case TAKE_DOWN -> takeDown(request.targetType(), request.targetId(), now);
             case SUSPEND -> {
-                if (request.targetType() == ReportTarget.REVIEW) {
+                if (request.targetType() == ReportTarget.REVIEW || request.targetType() == ReportTarget.MESSAGE) {
                     takeDown(request.targetType(), request.targetId(), now);
                 }
                 suspend(findOwner(request.targetType(), request.targetId()), now);
@@ -103,12 +106,15 @@ public class AdminService {
                         joinLines(ride.getDestination(), ride.getMeetingPoint(), ride.getComment()), owner,
                         canCancel, reports);
             }
+            case MESSAGE -> ReportedResponse.of(targetType, targetId, getMessage(targetId).getText(), owner,
+                    true, reports);
         };
     }
 
     private void takeDown(ReportTarget targetType, Long targetId, LocalDateTime now) {
         switch (targetType) {
             case REVIEW -> getReview(targetId).hide(now);
+            case MESSAGE -> getMessage(targetId).hide(now);
             case RIDE -> rideService.cancelByAdmin(targetId);
             case MEMBER -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "회원은 숨길 수 없어요.");
         }
@@ -132,11 +138,16 @@ public class AdminService {
             case REVIEW -> getMember(getReview(targetId).getReviewerId());
             case MEMBER -> getMember(targetId);
             case RIDE -> getRide(targetId).getHost();
+            case MESSAGE -> getMember(getMessage(targetId).getSenderId());
         };
     }
 
     private Review getReview(Long id) {
         return reviewRepository.findById(id).orElseThrow(this::notFound);
+    }
+
+    private ChatMessage getMessage(Long id) {
+        return chatMessageRepository.findById(id).orElseThrow(this::notFound);
     }
 
     private Ride getRide(Long id) {

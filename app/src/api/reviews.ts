@@ -31,6 +31,7 @@ export type PastRide = {
   destination: string;
   departureDate: string;
   canReview: boolean;
+  isChatOpen: boolean;
 };
 
 export function getPastRides() {

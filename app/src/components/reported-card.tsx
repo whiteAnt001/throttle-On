@@ -5,7 +5,7 @@ import { resolveReport, type AdminAction, type Reported } from '@/api/admin';
 import { ApiError } from '@/api/client';
 import { colors, font, fontSize, radius } from '@/theme';
 
-const targetLabels = { REVIEW: '한줄평', MEMBER: '회원', RIDE: '벙' };
+const targetLabels = { REVIEW: '한줄평', MEMBER: '회원', RIDE: '벙', MESSAGE: '메시지' };
 
 type Props = { reported: Reported; onResolved: () => void };
 
@@ -24,7 +24,9 @@ export function ReportedCard({ reported, onResolved }: Props) {
       label: isRide ? '벙 취소' : '숨기기',
       confirm: isRide
         ? '이 벙을 취소할까요? 되돌릴 수 없어요.'
-        : '한줄평을 숨길까요? 별점은 남아요.',
+        : reported.targetType === 'MESSAGE'
+          ? '메시지를 숨길까요?'
+          : '한줄평을 숨길까요? 별점은 남아요.',
     });
   }
   if (!reported.isOwnerSuspended) {
@@ -55,7 +57,7 @@ export function ReportedCard({ reported, onResolved }: Props) {
       </Text>
       <Text style={styles.content}>{reported.content || '쓴 사람이 지운 한줄평이에요.'}</Text>
       <Text style={styles.sub}>
-        {isRide ? '연 사람' : reported.targetType === 'REVIEW' ? '쓴 사람' : '회원'}{' '}
+        {isRide ? '연 사람' : reported.targetType === 'MEMBER' ? '회원' : '쓴 사람'}{' '}
         {reported.ownerNickname}
         {reported.isOwnerSuspended && ' (정지됨)'}
       </Text>

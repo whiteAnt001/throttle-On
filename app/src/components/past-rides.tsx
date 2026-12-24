@@ -29,7 +29,7 @@ export function PastRides() {
         <Link
           key={ride.id}
           href={{
-            pathname: ride.canReview ? '/rides/[id]/review' : '/rides/[id]',
+            pathname: ride.canReview && !ride.isChatOpen ? '/rides/[id]/review' : '/rides/[id]',
             params: { id: ride.id },
           }}
           asChild>
@@ -39,7 +39,9 @@ export function PastRides() {
               <Text style={styles.destination}>{ride.destination}</Text>
               <Text style={styles.sub}>{formatDate(ride.departureDate)}</Text>
             </View>
-            {ride.canReview && <Text style={styles.action}>평가하기</Text>}
+            {(ride.isChatOpen || ride.canReview) && (
+              <Text style={styles.action}>{ride.isChatOpen ? '대화와 평가' : '평가하기'}</Text>
+            )}
           </Pressable>
         </Link>
       ))}

@@ -23,6 +23,7 @@ export type Ride = {
   isDeparted: boolean;
   isCanceled: boolean;
   hasBlockedMember: boolean; // 내가 차단한 사람이 참여 중인지
+  isChatOpen: boolean; // 참여 중이고 아직 대화할 수 있는지
   comment: string; // 선택 입력이라 빈 문자열일 수 있다
   hostId: number;
   hostName: string;
@@ -39,6 +40,7 @@ export type NewRide = Omit<
   | 'isDeparted'
   | 'isCanceled'
   | 'hasBlockedMember'
+  | 'isChatOpen'
   | 'hostId'
   | 'hostName'
   | 'hostBike'
