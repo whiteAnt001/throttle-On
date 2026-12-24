@@ -21,6 +21,7 @@ export type Ride = {
   capacity: number;
   isJoined: boolean;
   isDeparted: boolean;
+  isCanceled: boolean;
   comment: string; // 선택 입력이라 빈 문자열일 수 있다
   hostId: number;
   hostName: string;
@@ -29,7 +30,15 @@ export type Ride = {
 
 export type NewRide = Omit<
   Ride,
-  'id' | 'departureDate' | 'joined' | 'isJoined' | 'isDeparted' | 'hostId' | 'hostName' | 'hostBike'
+  | 'id'
+  | 'departureDate'
+  | 'joined'
+  | 'isJoined'
+  | 'isDeparted'
+  | 'isCanceled'
+  | 'hostId'
+  | 'hostName'
+  | 'hostBike'
 >;
 
 export function formatDate(date: string) {
@@ -40,6 +49,11 @@ export function formatDate(date: string) {
 
 export function getTodayRides() {
   return request<Ride[]>('/rides');
+}
+
+/** 내가 참여한 출발 전 벙. 취소된 벙도 들어 있다. */
+export function getUpcomingRides() {
+  return request<Ride[]>('/me/upcoming-rides');
 }
 
 export async function getRide(id: number): Promise<Ride | null> {
@@ -62,4 +76,12 @@ export function createRide(newRide: NewRide) {
 
 export function joinRide(id: number) {
   return request<Ride>(`/rides/${id}/join`, { method: 'POST' });
+}
+
+export function leaveRide(id: number) {
+  return request<Ride>(`/rides/${id}/join`, { method: 'DELETE' });
+}
+
+export function cancelRide(id: number) {
+  return request<Ride>(`/rides/${id}`, { method: 'DELETE' });
 }

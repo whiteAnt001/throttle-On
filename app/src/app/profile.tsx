@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep, logout, safePath, updateMe, type Me } from '@/api/auth';
 import { PastRides } from '@/components/past-rides';
+import { UpcomingRides } from '@/components/upcoming-rides';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function ProfileScreen() {
@@ -126,6 +127,7 @@ export default function ProfileScreen() {
             )}
           </View>
         )}
+        {me?.nickname && <UpcomingRides />}
         {me?.nickname && <PastRides />}
         {me && (
           <View>

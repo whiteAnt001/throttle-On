@@ -28,6 +28,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -153,6 +154,51 @@ class RideApiTest {
     }
 
     @Test
+    void 참여를_취소하면_자리가_다시_난다() throws Exception {
+        Long id = save(NOW.plusHours(1), 2).getId();
+        Member guest = member("guest");
+        join(id, guest).andExpect(status().isOk());
+
+        leave(id, guest)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joined").value(1))
+                .andExpect(jsonPath("$.isJoined").value(false));
+        leave(id, guest).andExpect(status().isOk());
+        join(id, member("next")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 여는_사람만_벙을_취소할_수_있고_취소하면_참여자가_알_수_있다() throws Exception {
+        Long id = save(NOW.plusHours(1), 4).getId();
+        Member guest = member("guest");
+        join(id, guest);
+
+        leave(id, host).andExpect(status().isConflict());
+        cancel(id, guest).andExpect(status().isConflict());
+        mockMvc.perform(delete("/api/v1/rides/{id}", id)).andExpect(status().isUnauthorized());
+        cancel(id, host).andExpect(status().isOk()).andExpect(jsonPath("$.isCanceled").value(true));
+
+        mockMvc.perform(get("/api/v1/rides")).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/v1/me/upcoming-rides").with(login(guest)))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].isCanceled").value(true));
+        join(id, member("late"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("취소된 벙이에요."));
+    }
+
+    @Test
+    void 출발한_뒤에는_취소할_수_없다() throws Exception {
+        Member guest = member("guest");
+        Ride ride = save(NOW.minusMinutes(1), 4);
+        ride.join(guest.getId());
+        rideRepository.save(ride);
+
+        leave(ride.getId(), guest).andExpect(status().isConflict());
+        cancel(ride.getId(), host).andExpect(status().isConflict());
+    }
+
+    @Test
     void 동시에_참여해도_정원을_넘지_않는다() throws Exception {
         Long id = save(NOW.plusHours(1), 3).getId();
         List<Callable<Boolean>> tasks = IntStream.range(0, 8)
@@ -190,6 +236,14 @@ class RideApiTest {
 
     private ResultActions join(Long id, Member member) throws Exception {
         return mockMvc.perform(post("/api/v1/rides/{id}/join", id).with(login(member)));
+    }
+
+    private ResultActions leave(Long id, Member member) throws Exception {
+        return mockMvc.perform(delete("/api/v1/rides/{id}/join", id).with(login(member)));
+    }
+
+    private ResultActions cancel(Long id, Member member) throws Exception {
+        return mockMvc.perform(delete("/api/v1/rides/{id}", id).with(login(member)));
     }
 
     private RequestPostProcessor login(Member member) {

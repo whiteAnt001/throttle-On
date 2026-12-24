@@ -26,8 +26,16 @@ public class RideService {
     public List<RideResponse> findToday(Long memberId) {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime tomorrow = now.toLocalDate().plusDays(1).atStartOfDay();
-        return rideRepository.findByDepartureAtGreaterThanAndDepartureAtLessThanOrderByDepartureAt(now, tomorrow)
+        return rideRepository.findOpen(now, tomorrow)
                 .stream()
+                .map(ride -> RideResponse.of(ride, memberId, now))
+                .toList();
+    }
+
+    /** 내가 참여한 출발 전 벙 */
+    public List<RideResponse> findUpcoming(Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return rideRepository.findUpcoming(memberId, now).stream()
                 .map(ride -> RideResponse.of(ride, memberId, now))
                 .toList();
     }
@@ -77,15 +85,52 @@ public class RideService {
         LocalDateTime now = LocalDateTime.now(clock);
         Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
         if (!ride.isJoinedBy(memberId)) {
-            if (ride.isDeparted(now)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 출발한 벙이에요.");
-            }
+            checkChangeable(ride, now);
             if (ride.isFull()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "자리가 모두 찼어요.");
+                throw conflict("자리가 모두 찼어요.");
             }
             ride.join(memberId);
         }
         return RideResponse.of(ride, memberId, now);
+    }
+
+    @Transactional
+    public RideResponse leave(Long id, Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
+        if (ride.isHostedBy(memberId)) {
+            throw conflict("여는 사람은 빠질 수 없어요. 벙을 취소해 주세요.");
+        }
+        if (ride.isJoinedBy(memberId)) {
+            checkChangeable(ride, now);
+            ride.leave(memberId);
+        }
+        return RideResponse.of(ride, memberId, now);
+    }
+
+    @Transactional
+    public RideResponse cancel(Long id, Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
+        if (!ride.isHostedBy(memberId)) {
+            throw conflict("여는 사람만 취소할 수 있어요.");
+        }
+        checkChangeable(ride, now);
+        ride.cancel(now);
+        return RideResponse.of(ride, memberId, now);
+    }
+
+    private void checkChangeable(Ride ride, LocalDateTime now) {
+        if (ride.isCanceled()) {
+            throw conflict("취소된 벙이에요.");
+        }
+        if (ride.isDeparted(now)) {
+            throw conflict("이미 출발한 벙이에요.");
+        }
+    }
+
+    private ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
     private ResponseStatusException notFound() {

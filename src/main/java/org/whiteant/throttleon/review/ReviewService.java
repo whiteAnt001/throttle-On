@@ -99,6 +99,9 @@ public class ReviewService {
         if (!ride.isJoinedBy(memberId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "참여한 벙만 평가할 수 있어요.");
         }
+        if (ride.isCanceled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "취소된 벙은 평가할 수 없어요.");
+        }
         if (!ride.isDeparted(LocalDateTime.now(clock))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "출발 시간이 지나면 평가할 수 있어요.");
         }

@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { loginStep } from '@/api/auth';
+import { getMe, loginStep } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import type { Member } from '@/api/members';
 import { getHostReviews, type ReviewSummary } from '@/api/reviews';
-import { formatDate, getGuests, getRide, joinRide, type Ride } from '@/api/rides';
+import { cancelRide, formatDate, getGuests, getRide, joinRide, leaveRide, type Ride } from '@/api/rides';
 import { KindIcon } from '@/components/kind-icon';
 import { MemberRow } from '@/components/member-row';
 import { ReceivedReviews } from '@/components/received-reviews';
@@ -21,7 +21,9 @@ export default function RideDetailScreen() {
   const [guests, setGuests] = useState<Member[]>([]);
   const [hostReviews, setHostReviews] = useState<ReviewSummary>();
   const [error, setError] = useState('');
-  const [joining, setJoining] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [myId, setMyId] = useState<number>();
 
   useEffect(() => {
     getRide(Number(id))
@@ -32,6 +34,15 @@ export default function RideDetailScreen() {
       .then(setHostReviews)
       .catch(() => {});
   }, [id]);
+
+  // 벙을 연 사람에게만 취소 버튼을 보여준다. 로그인 전이면 없는 채로 둔다.
+  const isJoined = ride?.isJoined;
+  useEffect(() => {
+    if (!isJoined) return;
+    getMe()
+      .then((me) => setMyId(me.id))
+      .catch(() => {});
+  }, [isJoined]);
 
   const rideId = ride?.id;
   const joined = ride?.joined;
@@ -49,10 +60,14 @@ export default function RideDetailScreen() {
   }
 
   const isFull = ride.joined >= ride.capacity;
-  const canReview = ride.isDeparted && ride.isJoined && ride.joined > 1;
-  const disabled = !canReview && (ride.isDeparted || ride.isJoined || isFull || joining);
+  const isHost = ride.hostId === myId;
+  const canLeave = ride.isJoined && !ride.isDeparted && !ride.isCanceled && myId !== undefined;
+  const canReview = !ride.isCanceled && ride.isDeparted && ride.isJoined && ride.joined > 1;
+  const disabled =
+    !canReview && (ride.isCanceled || ride.isDeparted || ride.isJoined || isFull || saving);
 
   const buttonText = () => {
+    if (ride.isCanceled) return '취소된 벙이에요';
     if (canReview) return '같이 탄 사람 평가하기';
     if (ride.isDeparted) return '이미 출발했어요';
     if (ride.isJoined) return '참여 중이에요';
@@ -62,24 +77,37 @@ export default function RideDetailScreen() {
   const openReview = () =>
     router.push({ pathname: '/rides/[id]/review', params: { id: ride.id } });
 
-  const join = async () => {
+  const change = async (action: (id: number) => Promise<Ride>, failure: string) => {
     setError('');
-    setJoining(true);
+    setSaving(true);
     try {
-      setRide(await joinRide(ride.id));
+      setRide(await action(ride.id));
     } catch (e) {
       const step = loginStep(e, `/rides/${ride.id}`);
       if (step) return router.push(step);
-      // 409는 그사이 마감됐거나 출발한 경우라 서버 문구를 그대로 보여주고 최신 상태로 바꾼다.
+      // 409는 그사이 마감됐거나 출발했거나 취소된 경우라 서버 문구를 그대로 보여주고 최신 상태로 바꾼다.
       if (e instanceof ApiError && e.status === 409) {
         setError(e.message);
         getRide(ride.id).then(setRide).catch(() => {});
       } else {
-        setError('참여하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        setError(failure);
       }
     } finally {
-      setJoining(false);
+      setSaving(false);
+      setConfirming(false);
     }
+  };
+
+  const join = () => change(joinRide, '참여하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  const leave = () =>
+    change(isHost ? cancelRide : leaveRide, '취소하지 못했어요. 잠시 후 다시 시도해 주세요.');
+
+  const confirmText = () => {
+    if (!isHost) return '이 벙에서 빠질까요?';
+    const guestCount = ride.joined - 1;
+    return guestCount > 0
+      ? `참여한 ${guestCount}명도 탈 수 없게 돼요. 벙을 취소할까요?`
+      : '벙을 취소할까요? 되돌릴 수 없어요.';
   };
 
   const openMap = () =>
@@ -148,19 +176,55 @@ export default function RideDetailScreen() {
             {error}
           </Text>
         )}
-        <Pressable
-          accessibilityRole="button"
-          disabled={disabled}
-          onPress={canReview ? openReview : join}
-          style={({ pressed }) => [
-            styles.button,
-            disabled && styles.buttonDisabled,
-            pressed && styles.pressed,
-          ]}>
-          <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>
-            {buttonText()}
-          </Text>
-        </Pressable>
+        {confirming && canLeave ? (
+          <>
+            <Text style={styles.error}>{confirmText()}</Text>
+            <View style={styles.choices}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={() => setConfirming(false)}
+                style={[styles.button, styles.choice, styles.buttonDisabled]}>
+                <Text style={[styles.buttonText, styles.buttonTextDisabled]}>돌아가기</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={leave}
+                style={({ pressed }) => [
+                  styles.button,
+                  styles.choice,
+                  (pressed || saving) && styles.pressed,
+                ]}>
+                <Text style={styles.buttonText}>취소할게요</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              disabled={disabled}
+              onPress={canReview ? openReview : join}
+              style={({ pressed }) => [
+                styles.button,
+                disabled && styles.buttonDisabled,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>
+                {buttonText()}
+              </Text>
+            </Pressable>
+            {canLeave && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setConfirming(true)}
+                style={styles.leave}>
+                <Text style={styles.leaveText}>{isHost ? '벙 취소하기' : '참여 취소하기'}</Text>
+              </Pressable>
+            )}
+          </>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -209,6 +273,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.accent,
   },
+  choices: { flexDirection: 'row', gap: 10 },
+  choice: { flex: 1 },
+  leave: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  leaveText: { color: colors.textSub, fontFamily: font.regular, fontSize: fontSize.body },
   buttonDisabled: { backgroundColor: colors.card },
   buttonText: { color: colors.onAccent, fontFamily: font.medium, fontSize: fontSize.body },
   buttonTextDisabled: { color: colors.textSub },

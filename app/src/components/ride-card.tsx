@@ -7,6 +7,7 @@ import { colors, font, fontSize, radius } from '@/theme';
 
 export function RideCard({ ride }: { ride: Ride }) {
   const isFull = ride.joined >= ride.capacity;
+  const people = isFull ? '마감' : `${ride.joined}/${ride.capacity}명`;
 
   return (
     <Link href={{ pathname: '/rides/[id]', params: { id: ride.id } }} asChild>
@@ -18,7 +19,7 @@ export function RideCard({ ride }: { ride: Ride }) {
             {ride.departureTime} {ride.meetingPoint}
           </Text>
         </View>
-        <Text style={styles.sub}>{isFull ? '마감' : `${ride.joined}/${ride.capacity}명`}</Text>
+        <Text style={styles.sub}>{ride.isCanceled ? '취소됨' : people}</Text>
       </Pressable>
     </Link>
   );

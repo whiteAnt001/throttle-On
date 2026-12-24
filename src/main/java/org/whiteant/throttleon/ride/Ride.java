@@ -63,6 +63,9 @@ public class Ride {
     @Column(nullable = false, length = 100)
     private String comment;
 
+    /** 취소하지 않은 벙은 null */
+    private LocalDateTime canceledAt;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Member host;
 
@@ -102,5 +105,21 @@ public class Ride {
 
     public void join(Long memberId) {
         memberIds.add(memberId);
+    }
+
+    public void leave(Long memberId) {
+        memberIds.remove(memberId);
+    }
+
+    public boolean isHostedBy(Long memberId) {
+        return host.getId().equals(memberId);
+    }
+
+    public boolean isCanceled() {
+        return canceledAt != null;
+    }
+
+    public void cancel(LocalDateTime now) {
+        canceledAt = now;
     }
 }

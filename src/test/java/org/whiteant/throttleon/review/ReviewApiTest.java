@@ -137,6 +137,18 @@ class ReviewApiTest {
     }
 
     @Test
+    void 취소된_벙은_평가할_수_없고_다녀온_벙에도_없다() throws Exception {
+        Long id = ride(-1, guest1);
+        Ride ride = rideRepository.findById(id).orElseThrow();
+        ride.cancel(LocalDateTime.now(clock).minusHours(2));
+        rideRepository.save(ride);
+
+        review(id, guest1, host, 5, "").andExpect(status().isConflict());
+        mockMvc.perform(get("/api/v1/me/past-rides").with(login(guest1)))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void 다녀온_벙에서_평가할_사람이_남았는지_알려준다() throws Exception {
         Long old = ride(-3, guest1);
         Long recent = ride(-1, guest1, guest2);

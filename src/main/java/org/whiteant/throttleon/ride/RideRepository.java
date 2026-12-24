@@ -14,9 +14,14 @@ import java.util.Optional;
 public interface RideRepository extends JpaRepository<Ride, Long> {
 
     @EntityGraph(attributePaths = {"memberIds", "host"})
-    List<Ride> findByDepartureAtGreaterThanAndDepartureAtLessThanOrderByDepartureAt(LocalDateTime from, LocalDateTime to);
+    @Query("select r from Ride r where r.departureAt > :from and r.departureAt < :to and r.canceledAt is null order by r.departureAt")
+    List<Ride> findOpen(LocalDateTime from, LocalDateTime to);
 
-    @Query("select r from Ride r where :memberId member of r.memberIds and r.departureAt <= :now order by r.departureAt desc")
+    /** 취소된 벙도 참여자가 알 수 있도록 포함한다. */
+    @Query("select r from Ride r where :memberId member of r.memberIds and r.departureAt > :now order by r.departureAt")
+    List<Ride> findUpcoming(Long memberId, LocalDateTime now);
+
+    @Query("select r from Ride r where :memberId member of r.memberIds and r.departureAt <= :now and r.canceledAt is null order by r.departureAt desc")
     List<Ride> findPast(Long memberId, LocalDateTime now, Limit limit);
 
     /** 동시에 참여해도 정원을 넘지 않도록 벙을 잠근다. */
