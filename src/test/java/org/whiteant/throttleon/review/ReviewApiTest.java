@@ -25,6 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -116,7 +117,7 @@ class ReviewApiTest {
                 .andExpect(jsonPath("$.safety").value(4.0))
                 .andExpect(jsonPath("$.manner").value(4.0))
                 .andExpect(jsonPath("$.comments.length()").value(1))
-                .andExpect(jsonPath("$.comments[0]").value("편하게 다녀왔어요"));
+                .andExpect(jsonPath("$.comments[0].comment").value("편하게 다녀왔어요"));
     }
 
     @Test
@@ -132,8 +133,28 @@ class ReviewApiTest {
                 .andExpect(jsonPath("$.intro").value(""));
         mockMvc.perform(get("/api/v1/members/{id}/reviews", guest1.getId()).with(login(guest2)))
                 .andExpect(jsonPath("$.count").value(1))
-                .andExpect(jsonPath("$.comments[0]").value("다음에 또 타요"));
+                .andExpect(jsonPath("$.comments[0].comment").value("다음에 또 타요"));
         mockMvc.perform(get("/api/v1/members/{id}", newMember).with(login(guest2))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 쓴_사람만_한줄평을_지울_수_있고_별점은_남는다() throws Exception {
+        Long id = ride(-1, guest1);
+        review(id, guest1, host, 5, "지울 한줄평");
+        Long reviewId = reviewRepository.findAll().getFirst().getId();
+
+        mockMvc.perform(get("/api/v1/rides/{id}/host-reviews", id).with(login(guest1)))
+                .andExpect(jsonPath("$.comments[0].isMine").value(true));
+        hostReviews(id).andExpect(jsonPath("$.comments[0].isMine").value(false));
+        mockMvc.perform(delete("/api/v1/reviews/{id}/comment", reviewId)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/v1/reviews/{id}/comment", reviewId).with(login(host)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/v1/reviews/{id}/comment", reviewId).with(login(guest1)))
+                .andExpect(status().isNoContent());
+
+        hostReviews(id)
+                .andExpect(jsonPath("$.count").value(1))
+                .andExpect(jsonPath("$.comments.length()").value(0));
     }
 
     @Test

@@ -199,6 +199,18 @@ class RideApiTest {
     }
 
     @Test
+    void 집결지는_로그인해야_보인다() throws Exception {
+        Long id = save(NOW.plusHours(1), 4).getId();
+
+        mockMvc.perform(get("/api/v1/rides"))
+                .andExpect(jsonPath("$[0].region").value("서울"))
+                .andExpect(jsonPath("$[0].meetingPoint").isEmpty());
+        mockMvc.perform(get("/api/v1/rides/{id}", id)).andExpect(jsonPath("$.meetingPoint").isEmpty());
+        mockMvc.perform(get("/api/v1/rides/{id}", id).with(login(host)))
+                .andExpect(jsonPath("$.meetingPoint").value("잠수교 남단"));
+    }
+
+    @Test
     void 동시에_참여해도_정원을_넘지_않는다() throws Exception {
         Long id = save(NOW.plusHours(1), 3).getId();
         List<Callable<Boolean>> tasks = IntStream.range(0, 8)

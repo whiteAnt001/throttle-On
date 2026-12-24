@@ -1,13 +1,14 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { loginStep } from '@/api/auth';
+import { getMe, loginStep } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import { getMember, type Member } from '@/api/members';
 import { getMemberReviews, type ReviewSummary } from '@/api/reviews';
 import { ReceivedReviews } from '@/components/received-reviews';
+import { ReportLink } from '@/components/report-link';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function MemberScreen() {
@@ -15,21 +16,28 @@ export default function MemberScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [member, setMember] = useState<Member>();
   const [reviews, setReviews] = useState<ReviewSummary>();
+  const [isMe, setIsMe] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    Promise.all([getMember(Number(id)), getMemberReviews(Number(id))])
-      .then(([loadedMember, loadedReviews]) => {
-        setMember(loadedMember);
-        setReviews(loadedReviews);
-      })
-      .catch((e) => {
-        const step = loginStep(e, `/members/${id}`);
-        if (step) return router.replace(step);
-        const notFound = e instanceof ApiError && e.status === 404;
-        setError(notFound ? e.message : '프로필을 불러오지 못했어요. 잠시 후 다시 열어주세요.');
-      });
-  }, [id, router]);
+  useFocusEffect(
+    useCallback(() => {
+      setError('');
+      Promise.all([getMember(Number(id)), getMemberReviews(Number(id)), getMe()])
+        .then(([loadedMember, loadedReviews, me]) => {
+          setMember(loadedMember);
+          setReviews(loadedReviews);
+          setIsMe(me.id === loadedMember.id);
+        })
+        .catch((e) => {
+          const step = loginStep(e, `/members/${id}`);
+          if (step) return router.replace(step);
+          const notFound = e instanceof ApiError && e.status === 404;
+          setError(
+            notFound ? e.message : '프로필을 불러오지 못했어요. 잠시 후 다시 열어주세요.',
+          );
+        });
+    }, [id, router]),
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -46,6 +54,9 @@ export default function MemberScreen() {
           <View style={styles.card}>
             <ReceivedReviews summary={reviews} />
           </View>
+        )}
+        {member && !isMe && (
+          <ReportLink targetType="MEMBER" targetId={member.id} label="이 회원 신고하기" />
         )}
       </ScrollView>
     </SafeAreaView>

@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+/** @param meetingPoint 로그인하지 않은 사람에게는 null. 모이는 곳이 아무에게나 보이지 않게 한다. */
 public record RideResponse(
         Long id,
         RideKind kind,
@@ -35,7 +36,7 @@ public record RideResponse(
                 ride.getDepartureAt().toLocalDate(),
                 ride.getDepartureAt().toLocalTime(),
                 ride.getDestination(),
-                ride.getMeetingPoint(),
+                memberId == null ? null : ride.getMeetingPoint(),
                 ride.getCc(),
                 ride.getPace(),
                 ride.getMemberIds().size(),

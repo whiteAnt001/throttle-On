@@ -14,7 +14,7 @@ export type Ride = {
   departureDate: string; // yyyy-MM-dd
   departureTime: string; // HH:mm
   destination: string;
-  meetingPoint: string;
+  meetingPoint: string | null; // 로그인하지 않으면 null
   cc: string;
   pace: string;
   joined: number;
@@ -31,6 +31,7 @@ export type Ride = {
 export type NewRide = Omit<
   Ride,
   | 'id'
+  | 'meetingPoint'
   | 'departureDate'
   | 'joined'
   | 'isJoined'
@@ -39,7 +40,7 @@ export type NewRide = Omit<
   | 'hostId'
   | 'hostName'
   | 'hostBike'
->;
+> & { meetingPoint: string };
 
 export function formatDate(date: string) {
   const [year, month, day] = date.split('-').map(Number);

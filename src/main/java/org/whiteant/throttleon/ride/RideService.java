@@ -8,6 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.whiteant.throttleon.member.Member;
 import org.whiteant.throttleon.member.MemberResponse;
 import org.whiteant.throttleon.member.MemberService;
+import org.whiteant.throttleon.report.Report;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -18,15 +19,17 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class RideService {
 
+    private static final Long ANONYMOUS = -1L;
+
     private final RideRepository rideRepository;
     private final MemberService memberService;
     private final Clock clock;
 
-    /** 오늘 아직 출발하지 않은 벙 */
+    /** 오늘 아직 출발하지 않은 벙. 신고가 쌓였거나 내가 신고한 벙은 뺀다. */
     public List<RideResponse> findToday(Long memberId) {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime tomorrow = now.toLocalDate().plusDays(1).atStartOfDay();
-        return rideRepository.findOpen(now, tomorrow)
+        return rideRepository.findOpen(now, tomorrow, memberId == null ? ANONYMOUS : memberId, Report.HIDE_COUNT)
                 .stream()
                 .map(ride -> RideResponse.of(ride, memberId, now))
                 .toList();

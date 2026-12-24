@@ -13,11 +13,15 @@ export type ReviewTarget = {
   nickname: string;
   bike: string;
   isReviewed: boolean;
+  reviewId: number | null;
+  comment: string; // 내가 남긴 한줄평
 };
+
+export type ReviewComment = { id: number; comment: string; isMine: boolean };
 
 export type NewReview = Scores & { revieweeId: number; comment: string };
 
-export type ReviewSummary = { count: number; comments: string[] } & {
+export type ReviewSummary = { count: number; comments: ReviewComment[] } & {
   [K in keyof Scores]: number | null; // 받은 평가가 없으면 null
 };
 
@@ -47,4 +51,9 @@ export function getMemberReviews(memberId: number) {
 
 export function getHostReviews(rideId: number) {
   return request<ReviewSummary>(`/rides/${rideId}/host-reviews`);
+}
+
+/** 별점은 남기고 내가 쓴 한줄평만 지운다. */
+export function deleteComment(reviewId: number) {
+  return request<void>(`/reviews/${reviewId}/comment`, { method: 'DELETE' });
 }

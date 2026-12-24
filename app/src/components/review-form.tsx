@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { createReview, criteria, type ReviewTarget, type Scores } from '@/api/reviews';
+import { CommentRow } from '@/components/comment-row';
 import { StarPicker } from '@/components/star-picker';
 import { colors, font, fontSize, radius } from '@/theme';
 
@@ -42,7 +43,14 @@ export function ReviewForm({ rideId, target }: Props) {
         <Text style={styles.sub}>{target.bike}</Text>
       </View>
       {done ? (
-        <Text style={styles.sub}>평가를 남겼어요.</Text>
+        <>
+          <Text style={styles.sub}>평가를 남겼어요.</Text>
+          {target.reviewId !== null && target.comment !== '' && (
+            <CommentRow
+              comment={{ id: target.reviewId, comment: target.comment, isMine: true }}
+            />
+          )}
+        </>
       ) : (
         <>
           <View>

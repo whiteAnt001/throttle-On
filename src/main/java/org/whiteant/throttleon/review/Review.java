@@ -58,4 +58,9 @@ public class Review {
         this.manner = manner;
         this.comment = comment;
     }
+
+    /** 별점은 남기고 한줄평만 지운다. */
+    public void deleteComment() {
+        this.comment = "";
+    }
 }

@@ -14,7 +14,7 @@ export function FeaturedRide({ ride }: { ride: Ride }) {
         <View style={styles.bottom}>
           <Text style={styles.destination}>{ride.destination}</Text>
           <Text style={styles.sub}>
-            {ride.departureTime} {ride.meetingPoint}
+            {ride.departureTime} {ride.meetingPoint ?? ride.region}
           </Text>
         </View>
       </Pressable>

@@ -12,6 +12,7 @@ import { cancelRide, formatDate, getGuests, getRide, joinRide, leaveRide, type R
 import { KindIcon } from '@/components/kind-icon';
 import { MemberRow } from '@/components/member-row';
 import { ReceivedReviews } from '@/components/received-reviews';
+import { ReportLink } from '@/components/report-link';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function RideDetailScreen() {
@@ -116,8 +117,14 @@ export default function RideDetailScreen() {
       : '벙을 취소할까요? 되돌릴 수 없어요.';
   };
 
-  const openMap = () =>
+  // 집결지는 로그인한 사람에게만 보인다.
+  const openMap = () => {
+    if (ride.meetingPoint === null) {
+      router.push({ pathname: '/login', params: { returnTo: `/rides/${ride.id}` } });
+      return;
+    }
     Linking.openURL(`https://map.kakao.com/link/search/${encodeURIComponent(ride.meetingPoint)}`);
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -143,9 +150,11 @@ export default function RideDetailScreen() {
           style={({ pressed }) => [styles.card, styles.place, pressed && styles.pressed]}>
           <View style={styles.placeText}>
             <Text style={styles.label}>집결지</Text>
-            <Text style={styles.value}>{ride.meetingPoint}</Text>
+            <Text style={styles.value}>{ride.meetingPoint ?? ride.region}</Text>
           </View>
-          <Text style={styles.mapLink}>지도 보기</Text>
+          <Text style={styles.mapLink}>
+            {ride.meetingPoint === null ? '로그인하고 보기' : '지도 보기'}
+          </Text>
           <ChevronRight size={18} color={colors.accent} strokeWidth={1.5} />
         </Pressable>
 
@@ -174,6 +183,7 @@ export default function RideDetailScreen() {
             ))}
           </View>
         )}
+        {!isHost && <ReportLink targetType="RIDE" targetId={ride.id} label="이 벙 신고하기" />}
       </ScrollView>
 
       <View style={styles.footer}>

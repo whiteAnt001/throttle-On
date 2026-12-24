@@ -35,7 +35,7 @@ export default function ReviewScreen() {
         {targets && (
           <View style={styles.heading}>
             <Text style={styles.greeting}>같이 탄 분들은 어떠셨나요</Text>
-            <Text style={styles.sub}>누가 남겼는지는 보이지 않고, 남긴 뒤에는 고칠 수 없어요.</Text>
+            <Text style={styles.sub}>누가 남겼는지는 보이지 않아요. 별점은 고칠 수 없고, 한줄평은 지울 수 있어요.</Text>
           </View>
         )}
         {targets?.map((target) => (

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.whiteant.throttleon.member.MemberRepository;
+import org.whiteant.throttleon.report.Report;
 import org.whiteant.throttleon.ride.Ride;
 import org.whiteant.throttleon.ride.RideRepository;
 
@@ -15,7 +16,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,6 +25,8 @@ import java.util.stream.Collectors;
 public class ReviewService {
 
     private static final int PAST_RIDE_LIMIT = 20;
+    private static final int COMMENT_LIMIT = 5;
+    private static final Long ANONYMOUS = -1L;
 
     private final ReviewRepository reviewRepository;
     private final RideRepository rideRepository;
@@ -45,13 +48,17 @@ public class ReviewService {
     /** 나를 뺀 같은 벙 참여자 */
     public List<ReviewTargetResponse> findTargets(Long rideId, Long memberId) {
         Ride ride = getReviewableRide(rideId, memberId);
-        Set<Long> reviewed = reviewRepository.findByReviewerIdAndRideIdIn(memberId, List.of(rideId)).stream()
-                .map(Review::getRevieweeId)
-                .collect(Collectors.toSet());
+        Map<Long, Review> reviews = reviewRepository.findByReviewerIdAndRideIdIn(memberId, List.of(rideId)).stream()
+                .collect(Collectors.toMap(Review::getRevieweeId, Function.identity()));
         return memberRepository.findAllById(ride.getMemberIds()).stream()
                 .filter(member -> !member.getId().equals(memberId))
-                .map(member -> new ReviewTargetResponse(member.getId(), member.getNickname(), member.getBike(),
-                        reviewed.contains(member.getId())))
+                .map(member -> {
+                    Review review = reviews.get(member.getId());
+                    return new ReviewTargetResponse(member.getId(), member.getNickname(), member.getBike(),
+                            review != null,
+                            review == null ? null : review.getId(),
+                            review == null ? "" : review.getComment());
+                })
                 .toList();
     }
 
@@ -79,16 +86,28 @@ public class ReviewService {
         }
     }
 
+    /** 쓴 사람만 지울 수 있다. 받은 사람은 신고할 수 있다. */
+    @Transactional
+    public void deleteComment(Long reviewId, Long memberId) {
+        reviewRepository.findById(reviewId)
+                .filter(review -> review.getReviewerId().equals(memberId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "지울 한줄평이 없어요."))
+                .deleteComment();
+    }
+
     /** 벙을 연 사람이 지금까지 받은 평가 */
-    public ReviewSummaryResponse findHostSummary(Long rideId) {
-        return findSummary(getRide(rideId).getHost().getId());
+    public ReviewSummaryResponse findHostSummary(Long rideId, Long viewerId) {
+        return findSummary(getRide(rideId).getHost().getId(), viewerId);
     }
 
     /** 회원이 지금까지 받은 평가 */
-    public ReviewSummaryResponse findSummary(Long memberId) {
+    public ReviewSummaryResponse findSummary(Long memberId, Long viewerId) {
         ReviewAverage average = reviewRepository.findAverage(memberId);
-        List<String> comments = reviewRepository.findTop5ByRevieweeIdAndCommentNotOrderByIdDesc(memberId, "").stream()
-                .map(Review::getComment)
+        List<ReviewCommentResponse> comments = reviewRepository.findVisibleComments(
+                        memberId, viewerId == null ? ANONYMOUS : viewerId, Report.HIDE_COUNT, Limit.of(COMMENT_LIMIT))
+                .stream()
+                .map(review -> new ReviewCommentResponse(review.getId(), review.getComment(),
+                        review.getReviewerId().equals(viewerId)))
                 .toList();
         return new ReviewSummaryResponse(average.count(), average.punctuality(), average.safety(), average.manner(),
                 comments);

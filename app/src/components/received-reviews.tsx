@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { criteria, type ReviewSummary } from '@/api/reviews';
+import { CommentRow } from '@/components/comment-row';
 import { colors, font, fontSize } from '@/theme';
 
 export function ReceivedReviews({ summary }: { summary: ReviewSummary }) {
@@ -17,11 +18,13 @@ export function ReceivedReviews({ summary }: { summary: ReviewSummary }) {
           </View>
         ))}
       </View>
-      {summary.comments.map((comment, i) => (
-        <Text key={i} style={styles.comment}>
-          {comment}
-        </Text>
-      ))}
+      {summary.comments.length > 0 && (
+        <View>
+          {summary.comments.map((comment) => (
+            <CommentRow key={comment.id} comment={comment} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -32,5 +35,4 @@ const styles = StyleSheet.create({
   score: { flex: 1, gap: 4 },
   sub: { color: colors.textSub, fontFamily: font.regular, fontSize: fontSize.small },
   value: { color: colors.text, fontFamily: font.medium, fontSize: fontSize.large },
-  comment: { color: colors.text, fontFamily: font.regular, fontSize: fontSize.small },
 });
