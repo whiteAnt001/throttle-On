@@ -28,7 +28,7 @@ public class MemberService {
     /** 다른 회원의 프로필. 아직 프로필을 적지 않은 회원은 없는 것으로 본다. */
     public MemberResponse findProfile(Long id) {
         return memberRepository.findById(id)
-                .filter(Member::hasProfile)
+                .filter(member -> member.hasProfile() && !member.isWithdrawn())
                 .map(MemberResponse::of)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "찾으시는 분이 없어요."));
     }

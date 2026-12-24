@@ -119,6 +119,9 @@ public class AdminService {
         if (appProperties.isAdmin(member.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "운영자는 정지할 수 없어요.");
         }
+        if (member.isWithdrawn()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미 탈퇴한 회원이에요.");
+        }
         member.suspend(now);
         authService.logoutAll(member.getId());
         rideService.removeFromUpcoming(member.getId());

@@ -8,6 +8,7 @@ import { saveError } from '@/api/client';
 import { BlockedMembers } from '@/components/blocked-members';
 import { PastRides } from '@/components/past-rides';
 import { UpcomingRides } from '@/components/upcoming-rides';
+import { WithdrawButton } from '@/components/withdraw-button';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function ProfileScreen() {
@@ -144,6 +145,7 @@ export default function ProfileScreen() {
             <Pressable accessibilityRole="button" onPress={leave} style={styles.logout}>
               <Text style={styles.logoutText}>로그아웃</Text>
             </Pressable>
+            <WithdrawButton onDone={() => router.replace('/')} />
           </View>
         )}
       </ScrollView>

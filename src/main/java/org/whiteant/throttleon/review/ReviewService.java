@@ -52,7 +52,7 @@ public class ReviewService {
         Map<Long, Review> reviews = reviewRepository.findByReviewerIdAndRideIdIn(memberId, List.of(rideId)).stream()
                 .collect(Collectors.toMap(Review::getRevieweeId, Function.identity()));
         return memberRepository.findAllById(ride.getMemberIds()).stream()
-                .filter(member -> !member.getId().equals(memberId))
+                .filter(member -> !member.getId().equals(memberId) && !member.isWithdrawn())
                 .map(member -> {
                     Review review = reviews.get(member.getId());
                     return new ReviewTargetResponse(member.getId(), member.getNickname(), member.getBike(),

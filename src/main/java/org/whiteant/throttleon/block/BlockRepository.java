@@ -21,4 +21,9 @@ public interface BlockRepository extends JpaRepository<Block, Long> {
     @Modifying
     @Query("delete from Block b where b.blockerId = :blockerId and b.blockedId = :blockedId")
     void delete(Long blockerId, Long blockedId);
+
+    /** 내가 차단한 것과 나를 차단한 것을 모두 지운다. */
+    @Modifying
+    @Query("delete from Block b where b.blockerId = :memberId or b.blockedId = :memberId")
+    void deleteAllOf(Long memberId);
 }

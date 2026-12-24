@@ -16,4 +16,8 @@ public interface LoginCodeRepository extends JpaRepository<LoginCode, String> {
     @Modifying
     @Query("delete from LoginCode c where c.expiresAt <= :now")
     void deleteExpired(LocalDateTime now);
+
+    @Modifying
+    @Query("delete from LoginCode c where c.memberId = :memberId")
+    void deleteByMemberId(Long memberId);
 }

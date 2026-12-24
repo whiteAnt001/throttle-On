@@ -86,6 +86,11 @@ export async function logout() {
   await clearToken();
 }
 
+export async function withdraw() {
+  await request<void>('/me', { method: 'DELETE' });
+  await clearToken();
+}
+
 /** 로그인이나 프로필이 필요해서 난 오류면 가야 할 화면을 알려준다. */
 export function loginStep(error: unknown, returnTo: string): Href | null {
   if (!(error instanceof ApiError)) return null;

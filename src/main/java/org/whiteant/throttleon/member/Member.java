@@ -36,6 +36,9 @@ public class Member {
     /** 정지되지 않은 회원은 null */
     private LocalDateTime suspendedAt;
 
+    /** 탈퇴하지 않은 회원은 null */
+    private LocalDateTime withdrawnAt;
+
     public Member(String kakaoId) {
         this.kakaoId = kakaoId;
     }
@@ -60,5 +63,16 @@ public class Member {
 
     public void unsuspend() {
         suspendedAt = null;
+    }
+
+    public boolean isWithdrawn() {
+        return withdrawnAt != null;
+    }
+
+    /** 개인정보를 지운다. 같은 카카오 계정으로 다시 오면 새 회원이 된다. */
+    public void withdraw(LocalDateTime now) {
+        kakaoId = "withdrawn-" + id;
+        updateProfile("탈퇴한 회원", "", "");
+        withdrawnAt = now;
     }
 }

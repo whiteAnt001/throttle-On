@@ -75,8 +75,9 @@ public class AuthService {
         authTokenRepository.deleteById(hash(token));
     }
 
-    /** 모든 기기에서 로그아웃시킨다. */
+    /** 모든 기기에서 로그아웃시킨다. 진행 중인 로그인도 끝낸다. */
     public void logoutAll(Long memberId) {
+        loginCodeRepository.deleteByMemberId(memberId);
         authTokenRepository.deleteByMemberId(memberId);
     }
 
