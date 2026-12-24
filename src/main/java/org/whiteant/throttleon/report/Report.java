@@ -50,6 +50,9 @@ public class Report {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** 운영자가 아직 처리하지 않았으면 null */
+    private LocalDateTime resolvedAt;
+
     @Builder
     private Report(Long reporterId, ReportTarget targetType, Long targetId, ReportReason reason, String detail,
                    LocalDateTime createdAt) {
@@ -59,5 +62,9 @@ public class Report {
         this.reason = reason;
         this.detail = detail;
         this.createdAt = createdAt;
+    }
+
+    public void resolve(LocalDateTime now) {
+        resolvedAt = now;
     }
 }

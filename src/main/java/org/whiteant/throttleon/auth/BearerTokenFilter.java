@@ -7,9 +7,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.whiteant.throttleon.config.AppProperties;
 
 import java.io.IOException;
 import java.util.List;
@@ -19,8 +22,10 @@ import java.util.List;
 public class BearerTokenFilter extends OncePerRequestFilter {
 
     private static final String PREFIX = "Bearer ";
+    private static final List<GrantedAuthority> ADMIN = AuthorityUtils.createAuthorityList("ROLE_ADMIN");
 
     private final AuthService authService;
+    private final AppProperties appProperties;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -30,7 +35,8 @@ public class BearerTokenFilter extends OncePerRequestFilter {
             String token = header.substring(PREFIX.length());
             authService.findMemberId(token).ifPresent(memberId -> {
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
-                context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(memberId, token, List.of()));
+                context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(memberId, token,
+                        appProperties.isAdmin(memberId) ? ADMIN : List.of()));
                 SecurityContextHolder.setContext(context);
             });
         }

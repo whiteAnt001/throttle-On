@@ -58,9 +58,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/rides", "/api/v1/rides/{id}",
                                 "/api/v1/rides/{id}/host-reviews").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/token").permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .addFilterBefore(new BearerTokenFilter(authService), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new BearerTokenFilter(authService, appProperties),
+                        UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

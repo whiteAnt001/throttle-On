@@ -10,6 +10,7 @@ import org.whiteant.throttleon.block.BlockService;
 import org.whiteant.throttleon.member.Member;
 import org.whiteant.throttleon.member.MemberResponse;
 import org.whiteant.throttleon.member.MemberService;
+import org.whiteant.throttleon.report.BannedWords;
 import org.whiteant.throttleon.report.Report;
 
 import java.time.Clock;
@@ -71,6 +72,7 @@ public class RideService {
 
     @Transactional
     public RideResponse create(RideCreateRequest request, Long memberId) {
+        BannedWords.check(request.destination(), request.meetingPoint(), request.comment());
         BlockRelation relation = blockService.findRelation(memberId);
         Member host = memberService.getWithProfile(memberId);
         LocalDateTime now = LocalDateTime.now(clock);
@@ -140,6 +142,28 @@ public class RideService {
         checkChangeable(ride, now);
         ride.cancel(now);
         return RideResponse.of(ride, memberId, now, relation.hasBlockedMember(ride));
+    }
+
+    @Transactional
+    public void cancelByAdmin(Long id) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
+        checkChangeable(ride, now);
+        ride.cancel(now);
+    }
+
+    /** 정지된 회원이 연 벙은 취소하고, 참여한 벙에서는 뺀다. 이미 출발한 벙은 그대로 둔다. */
+    @Transactional
+    public void removeFromUpcoming(Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        for (Long id : rideRepository.findOpenIdsJoinedBy(memberId, now)) {
+            Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
+            if (ride.isHostedBy(memberId)) {
+                ride.cancel(now);
+            } else {
+                ride.leave(memberId);
+            }
+        }
     }
 
     private void checkChangeable(Ride ride, LocalDateTime now) {

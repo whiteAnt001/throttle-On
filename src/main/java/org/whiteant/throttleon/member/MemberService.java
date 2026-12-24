@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.whiteant.throttleon.report.BannedWords;
 
 import java.util.Collection;
 import java.util.List;
@@ -34,6 +35,7 @@ public class MemberService {
 
     @Transactional
     public MemberResponse updateProfile(Long id, ProfileRequest request) {
+        BannedWords.check(request.nickname(), request.bike(), request.intro());
         Member member = get(id);
         member.updateProfile(request.nickname().strip(), request.bike().strip(),
                 request.intro() == null ? "" : request.intro().strip());

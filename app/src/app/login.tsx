@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { devLogin, safePath, startLogin } from '@/api/auth';
+import { ApiError } from '@/api/client';
 import { colors, font, fontSize, radius } from '@/theme';
 
 export default function LoginScreen() {
@@ -24,7 +25,14 @@ export default function LoginScreen() {
     setError('');
     devLogin(number)
       .then(() => router.dismissTo(safePath(returnTo)))
-      .catch(() => setError('테스트 로그인에 실패했어요. 서버가 local로 켜져 있는지 봐주세요.'));
+      .catch((e) => {
+        const suspended = e instanceof ApiError && e.status === 403;
+        setError(
+          suspended
+            ? '이용이 정지된 계정이에요.'
+            : '테스트 로그인에 실패했어요. 서버가 local로 켜져 있는지 봐주세요.',
+        );
+      });
   };
 
   return (

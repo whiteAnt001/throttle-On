@@ -12,6 +12,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 /** 같은 벙을 탄 사람에게 남긴 평가. 한 벙에서 한 사람에게 한 번만 남길 수 있다. */
 @Entity
 @Getter
@@ -47,6 +49,9 @@ public class Review {
     @Column(nullable = false, length = 50)
     private String comment;
 
+    /** 운영자가 숨긴 한줄평. 숨기지 않았으면 null */
+    private LocalDateTime commentHiddenAt;
+
     @Builder
     private Review(Long rideId, Long reviewerId, Long revieweeId,
                    int punctuality, int safety, int manner, String comment) {
@@ -62,5 +67,9 @@ public class Review {
     /** 별점은 남기고 한줄평만 지운다. */
     public void deleteComment() {
         this.comment = "";
+    }
+
+    public void hide(LocalDateTime now) {
+        commentHiddenAt = now;
     }
 }

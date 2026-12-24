@@ -54,6 +54,9 @@ public class AuthService {
                 || !loginCode.getChallenge().equals(hash(verifier))) {
             throw invalidCode();
         }
+        if (memberRepository.findById(loginCode.getMemberId()).filter(Member::isSuspended).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이용이 정지된 계정이에요.");
+        }
 
         authTokenRepository.deleteExpired(now);
         String token = randomValue();
@@ -70,6 +73,11 @@ public class AuthService {
 
     public void logout(String token) {
         authTokenRepository.deleteById(hash(token));
+    }
+
+    /** 모든 기기에서 로그아웃시킨다. */
+    public void logoutAll(Long memberId) {
+        authTokenRepository.deleteByMemberId(memberId);
     }
 
     private String randomValue() {

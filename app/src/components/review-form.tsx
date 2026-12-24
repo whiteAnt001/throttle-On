@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { ApiError } from '@/api/client';
+import { ApiError, saveError } from '@/api/client';
 import { createReview, criteria, type ReviewTarget, type Scores } from '@/api/reviews';
 import { CommentRow } from '@/components/comment-row';
 import { StarPicker } from '@/components/star-picker';
@@ -31,7 +31,11 @@ export function ReviewForm({ rideId, target }: Props) {
       setDone(true);
     } catch (e) {
       const conflict = e instanceof ApiError && e.status === 409;
-      setError(conflict ? e.message : '평가를 남기지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError(
+        conflict
+          ? e.message
+          : saveError(e, '평가를 남기지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
       setSaving(false);
     }
   };

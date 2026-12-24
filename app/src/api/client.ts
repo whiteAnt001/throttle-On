@@ -15,6 +15,11 @@ export class ApiError extends Error {
   }
 }
 
+/** 욕설이 들어 있어 저장하지 못했으면 서버의 안내를, 아니면 기본 문구를 쓴다. */
+export function saveError(error: unknown, fallback: string) {
+  return error instanceof ApiError && error.status === 422 ? error.message : fallback;
+}
+
 type Init = { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown };
 
 export async function request<T>(path: string, init?: Init): Promise<T> {

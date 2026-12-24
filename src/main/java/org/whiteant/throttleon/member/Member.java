@@ -9,6 +9,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -31,6 +33,9 @@ public class Member {
     @Column(length = 60)
     private String intro;
 
+    /** 정지되지 않은 회원은 null */
+    private LocalDateTime suspendedAt;
+
     public Member(String kakaoId) {
         this.kakaoId = kakaoId;
     }
@@ -43,5 +48,17 @@ public class Member {
 
     public boolean hasProfile() {
         return nickname != null;
+    }
+
+    public boolean isSuspended() {
+        return suspendedAt != null;
+    }
+
+    public void suspend(LocalDateTime now) {
+        suspendedAt = now;
+    }
+
+    public void unsuspend() {
+        suspendedAt = null;
     }
 }

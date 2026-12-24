@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import { ApiError, baseUrl, request } from '@/api/client';
 import { clearToken, saveToken } from '@/api/token';
 
-export type Me = { id: number; nickname: string | null; bike: string | null; intro: string };
+export type Me = { id: number; nickname: string | null; bike: string | null; intro: string; isAdmin: boolean };
 
 const PENDING_KEY = 'pendingLogin';
 
@@ -78,7 +78,7 @@ export function getMe() {
 }
 
 export function updateMe(profile: { nickname: string; bike: string; intro: string }) {
-  return request<Me>('/me', { method: 'PUT', body: profile });
+  return request<void>('/me', { method: 'PUT', body: profile });
 }
 
 export async function logout() {

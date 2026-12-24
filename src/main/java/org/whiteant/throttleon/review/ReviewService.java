@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.whiteant.throttleon.member.MemberRepository;
+import org.whiteant.throttleon.report.BannedWords;
 import org.whiteant.throttleon.report.Report;
 import org.whiteant.throttleon.ride.Ride;
 import org.whiteant.throttleon.ride.RideRepository;
@@ -64,6 +65,7 @@ public class ReviewService {
 
     @Transactional
     public void create(Long rideId, ReviewRequest request, Long memberId) {
+        BannedWords.check(request.comment());
         Ride ride = getReviewableRide(rideId, memberId);
         if (request.revieweeId().equals(memberId) || !ride.isJoinedBy(request.revieweeId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "같이 탄 사람만 평가할 수 있어요.");

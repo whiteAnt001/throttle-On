@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.whiteant.throttleon.config.AppProperties;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -16,10 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberController {
 
     private final MemberService memberService;
+    private final AppProperties appProperties;
 
     @GetMapping("/me")
-    public MemberResponse find(@AuthenticationPrincipal Long memberId) {
-        return memberService.find(memberId);
+    public MeResponse find(@AuthenticationPrincipal Long memberId) {
+        return MeResponse.of(memberService.find(memberId), appProperties.isAdmin(memberId));
     }
 
     @PutMapping("/me")

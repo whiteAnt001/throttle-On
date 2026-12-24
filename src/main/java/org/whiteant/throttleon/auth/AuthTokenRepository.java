@@ -11,4 +11,8 @@ public interface AuthTokenRepository extends JpaRepository<AuthToken, String> {
     @Modifying
     @Query("delete from AuthToken t where t.expiresAt <= :now")
     void deleteExpired(LocalDateTime now);
+
+    @Modifying
+    @Query("delete from AuthToken t where t.memberId = :memberId")
+    void deleteByMemberId(Long memberId);
 }

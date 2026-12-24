@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep, logout, safePath, updateMe, type Me } from '@/api/auth';
+import { saveError } from '@/api/client';
 import { BlockedMembers } from '@/components/blocked-members';
 import { PastRides } from '@/components/past-rides';
 import { UpcomingRides } from '@/components/upcoming-rides';
@@ -46,7 +47,7 @@ export default function ProfileScreen() {
     } catch (e) {
       const step = loginStep(e, '/profile');
       if (step) return router.replace(step);
-      setError('저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError(saveError(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setSaving(false);
     }
   };
@@ -133,6 +134,13 @@ export default function ProfileScreen() {
         {me?.nickname && <BlockedMembers />}
         {me && (
           <View>
+            {me.isAdmin && (
+              <Link href="/admin" asChild>
+                <Pressable style={styles.logout}>
+                  <Text style={styles.previewText}>운영자 화면</Text>
+                </Pressable>
+              </Link>
+            )}
             <Pressable accessibilityRole="button" onPress={leave} style={styles.logout}>
               <Text style={styles.logoutText}>로그아웃</Text>
             </Pressable>

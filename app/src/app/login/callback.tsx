@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { finishLogin, getMe, safePath } from '@/api/auth';
+import { ApiError } from '@/api/client';
 import { colors, font, fontSize } from '@/theme';
 
 export default function LoginCallbackScreen() {
   const router = useRouter();
   const { code } = useLocalSearchParams<{ code?: string }>();
-  const [failed, setFailed] = useState(!code);
+  const [error, setError] = useState(code ? '' : '로그인하지 못했어요.');
   const started = useRef(false);
 
   useEffect(() => {
@@ -23,13 +24,16 @@ export default function LoginCallbackScreen() {
       if (me.nickname) router.dismissTo(safePath(returnTo));
       else router.replace({ pathname: '/profile', params: { returnTo } });
     };
-    finish().catch(() => setFailed(true));
+    finish().catch((e) => {
+      const suspended = e instanceof ApiError && e.status === 403;
+      setError(suspended ? e.message : '로그인하지 못했어요.');
+    });
   }, [code, router]);
 
   return (
     <View style={styles.content}>
-      <Text style={styles.text}>{failed ? '로그인하지 못했어요.' : '로그인하고 있어요.'}</Text>
-      {failed && (
+      <Text style={styles.text}>{error || '로그인하고 있어요.'}</Text>
+      {error !== '' && (
         <Link href="/login" replace style={styles.link}>
           다시 로그인하기
         </Link>

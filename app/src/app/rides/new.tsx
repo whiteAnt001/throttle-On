@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep } from '@/api/auth';
+import { saveError } from '@/api/client';
 import { createRide, regions, type Kind, type Region } from '@/api/rides';
 import { KindPicker } from '@/components/kind-picker';
 import { OptionPicker } from '@/components/option-picker';
@@ -81,7 +82,7 @@ export default function NewRideScreen() {
     } catch (e) {
       const step = loginStep(e, '/rides/new');
       if (step) return router.replace(step);
-      setError('벙을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError(saveError(e, '벙을 만들지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setSubmitting(false);
     }
   };
