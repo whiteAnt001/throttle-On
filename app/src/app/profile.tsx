@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep, logout, safePath, updateMe, type Me } from '@/api/auth';
+import { BlockedMembers } from '@/components/blocked-members';
 import { PastRides } from '@/components/past-rides';
 import { UpcomingRides } from '@/components/upcoming-rides';
 import { colors, font, fontSize, radius } from '@/theme';
@@ -129,6 +130,7 @@ export default function ProfileScreen() {
         )}
         {me?.nickname && <UpcomingRides />}
         {me?.nickname && <PastRides />}
+        {me?.nickname && <BlockedMembers />}
         {me && (
           <View>
             <Pressable accessibilityRole="button" onPress={leave} style={styles.logout}>

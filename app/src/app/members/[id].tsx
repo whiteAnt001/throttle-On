@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep } from '@/api/auth';
 import { ApiError } from '@/api/client';
-import { getMember, type Member } from '@/api/members';
+import { getBlocks, getMember, type Member } from '@/api/members';
 import { getMemberReviews, type ReviewSummary } from '@/api/reviews';
+import { BlockButton } from '@/components/block-button';
 import { ReceivedReviews } from '@/components/received-reviews';
 import { ReportLink } from '@/components/report-link';
 import { colors, font, fontSize, radius } from '@/theme';
@@ -17,16 +18,18 @@ export default function MemberScreen() {
   const [member, setMember] = useState<Member>();
   const [reviews, setReviews] = useState<ReviewSummary>();
   const [isMe, setIsMe] = useState(true);
+  const [isBlocked, setIsBlocked] = useState(false);
   const [error, setError] = useState('');
 
   useFocusEffect(
     useCallback(() => {
       setError('');
-      Promise.all([getMember(Number(id)), getMemberReviews(Number(id)), getMe()])
-        .then(([loadedMember, loadedReviews, me]) => {
+      Promise.all([getMember(Number(id)), getMemberReviews(Number(id)), getMe(), getBlocks()])
+        .then(([loadedMember, loadedReviews, me, blocks]) => {
           setMember(loadedMember);
           setReviews(loadedReviews);
           setIsMe(me.id === loadedMember.id);
+          setIsBlocked(blocks.some((blocked) => blocked.id === loadedMember.id));
         })
         .catch((e) => {
           const step = loginStep(e, `/members/${id}`);
@@ -56,7 +59,10 @@ export default function MemberScreen() {
           </View>
         )}
         {member && !isMe && (
-          <ReportLink targetType="MEMBER" targetId={member.id} label="이 회원 신고하기" />
+          <View>
+            <BlockButton memberId={member.id} isBlocked={isBlocked} onChange={setIsBlocked} />
+            <ReportLink targetType="MEMBER" targetId={member.id} label="이 회원 신고하기" />
+          </View>
         )}
       </ScrollView>
     </SafeAreaView>

@@ -22,13 +22,14 @@ public record RideResponse(
         boolean isJoined,
         boolean isDeparted,
         boolean isCanceled,
+        boolean hasBlockedMember,
         String comment,
         Long hostId,
         String hostName,
         String hostBike
 ) {
 
-    public static RideResponse of(Ride ride, Long memberId, LocalDateTime now) {
+    public static RideResponse of(Ride ride, Long memberId, LocalDateTime now, boolean hasBlockedMember) {
         return new RideResponse(
                 ride.getId(),
                 ride.getKind(),
@@ -44,6 +45,7 @@ public record RideResponse(
                 ride.isJoinedBy(memberId),
                 ride.isDeparted(now),
                 ride.isCanceled(),
+                hasBlockedMember,
                 ride.getComment(),
                 ride.getHost().getId(),
                 ride.getHost().getNickname(),

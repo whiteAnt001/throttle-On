@@ -35,8 +35,8 @@ public class RideController {
     }
 
     @GetMapping("/rides/{id}/guests")
-    public List<MemberResponse> findGuests(@PathVariable Long id) {
-        return rideService.findGuests(id);
+    public List<MemberResponse> findGuests(@PathVariable Long id, @AuthenticationPrincipal Long memberId) {
+        return rideService.findGuests(id, memberId);
     }
 
     @PostMapping("/rides")

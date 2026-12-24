@@ -117,6 +117,23 @@ export default function RideDetailScreen() {
       : '벙을 취소할까요? 되돌릴 수 없어요.';
   };
 
+  const needsJoinConfirm = ride.hasBlockedMember && !ride.isJoined && !disabled;
+  const confirmation = canLeave
+    ? { text: confirmText(), label: '취소할게요', action: leave }
+    : needsJoinConfirm
+      ? {
+          text: '차단한 사람이 참여 중이에요. 그래도 참여할까요?',
+          label: '참여할게요',
+          action: join,
+        }
+      : null;
+
+  const pressMain = () => {
+    if (canReview) return openReview();
+    if (needsJoinConfirm) return setConfirming(true);
+    join();
+  };
+
   // 집결지는 로그인한 사람에게만 보인다.
   const openMap = () => {
     if (ride.meetingPoint === null) {
@@ -175,6 +192,9 @@ export default function RideDetailScreen() {
           </View>
         </View>
 
+        {ride.hasBlockedMember && ride.isJoined && !ride.isDeparted && !ride.isCanceled && (
+          <Text style={styles.error}>차단한 사람도 이 벙에 참여 중이에요.</Text>
+        )}
         {guests.length > 0 && (
           <View style={styles.card}>
             <Text style={styles.label}>같이 타는 사람</Text>
@@ -192,9 +212,9 @@ export default function RideDetailScreen() {
             {error}
           </Text>
         )}
-        {confirming && canLeave ? (
+        {confirming && confirmation ? (
           <>
-            <Text style={styles.error}>{confirmText()}</Text>
+            <Text style={styles.error}>{confirmation.text}</Text>
             <View style={styles.choices}>
               <Pressable
                 accessibilityRole="button"
@@ -206,13 +226,13 @@ export default function RideDetailScreen() {
               <Pressable
                 accessibilityRole="button"
                 disabled={saving}
-                onPress={leave}
+                onPress={confirmation.action}
                 style={({ pressed }) => [
                   styles.button,
                   styles.choice,
                   (pressed || saving) && styles.pressed,
                 ]}>
-                <Text style={styles.buttonText}>취소할게요</Text>
+                <Text style={styles.buttonText}>{confirmation.label}</Text>
               </Pressable>
             </View>
           </>
@@ -221,7 +241,7 @@ export default function RideDetailScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={disabled}
-              onPress={canReview ? openReview : join}
+              onPress={pressMain}
               style={({ pressed }) => [
                 styles.button,
                 disabled && styles.buttonDisabled,
