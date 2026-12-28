@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep } from '@/api/auth';
@@ -118,19 +118,24 @@ export default function RideDetailScreen() {
   };
 
   const needsJoinConfirm = ride.hasBlockedMember && !ride.isJoined && !disabled;
-  const confirmation = canLeave
-    ? { text: confirmText(), label: '취소할게요', action: leave }
-    : needsJoinConfirm
-      ? {
-          text: '차단한 사람이 참여 중이에요. 그래도 참여할까요?',
-          label: '참여할게요',
-          action: join,
-        }
-      : null;
+  // 참여한 줄 알고 지나치지 않도록 알림창으로 묻는다.
+  const confirmJoin = () => {
+    const title = '차단한 사람이 참여 중이에요';
+    const message = '그래도 참여할까요?';
+    // 웹에서는 Alert가 뜨지 않는다.
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}.\n${message}`)) join();
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: '돌아가기', style: 'cancel' },
+      { text: '참여할게요', onPress: join },
+    ]);
+  };
 
   const pressMain = () => {
     if (canReview) return openReview();
-    if (needsJoinConfirm) return setConfirming(true);
+    if (needsJoinConfirm) return confirmJoin();
     join();
   };
 
@@ -222,9 +227,9 @@ export default function RideDetailScreen() {
             {error}
           </Text>
         )}
-        {confirming && confirmation ? (
+        {confirming && canLeave ? (
           <>
-            <Text style={styles.error}>{confirmation.text}</Text>
+            <Text style={styles.error}>{confirmText()}</Text>
             <View style={styles.choices}>
               <Pressable
                 accessibilityRole="button"
@@ -236,13 +241,13 @@ export default function RideDetailScreen() {
               <Pressable
                 accessibilityRole="button"
                 disabled={saving}
-                onPress={confirmation.action}
+                onPress={leave}
                 style={({ pressed }) => [
                   styles.button,
                   styles.choice,
                   (pressed || saving) && styles.pressed,
                 ]}>
-                <Text style={styles.buttonText}>{confirmation.label}</Text>
+                <Text style={styles.buttonText}>취소할게요</Text>
               </Pressable>
             </View>
           </>
