@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -47,6 +48,8 @@ class ReportApiTest {
     @Autowired
     MemberRepository memberRepository;
     @Autowired
+    JdbcTemplate jdbcTemplate;
+    @Autowired
     Clock clock;
 
     Member host;
@@ -62,6 +65,16 @@ class ReportApiTest {
         host = member("host");
         guest1 = member("guest1");
         guest2 = member("guest2");
+    }
+
+    /** DB가 허용 값을 정해두면 종류를 늘렸을 때 이미 있는 DB에서 오류가 난다. */
+    @Test
+    void 종류_값은_DB에서_제한하지_않는다() {
+        assertThat(jdbcTemplate.queryForList(
+                "select column_name from information_schema.columns where table_schema = 'PUBLIC' and data_type = 'ENUM'",
+                String.class)).isEmpty();
+        assertThat(jdbcTemplate.queryForList(
+                "select check_clause from information_schema.check_constraints", String.class)).isEmpty();
     }
 
     @Test

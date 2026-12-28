@@ -32,12 +32,12 @@ public class Ride {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private RideKind kind;
 
     /** 집결지 기준 지역 */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private Region region;
 
     @Column(nullable = false)
@@ -50,11 +50,11 @@ public class Ride {
     private String meetingPoint;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private CcLimit cc;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private Pace pace;
 
     @Column(nullable = false)

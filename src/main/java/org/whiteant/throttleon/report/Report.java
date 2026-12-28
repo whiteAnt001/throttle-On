@@ -33,15 +33,16 @@ public class Report {
     @Column(nullable = false)
     private Long reporterId;
 
+    // enum 칸으로 만들면 나중에 값을 늘려도 이미 있는 DB에는 반영되지 않아 문자열로 저장한다.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private ReportTarget targetType;
 
     @Column(nullable = false)
     private Long targetId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private ReportReason reason;
 
     @Column(nullable = false, length = 200)
