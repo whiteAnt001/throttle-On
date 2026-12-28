@@ -31,7 +31,7 @@ public class ChatController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void send(@PathVariable Long rideId, @Valid @RequestBody ChatMessageRequest request,
                      @AuthenticationPrincipal Long memberId) {
-        chatService.send(rideId, request, memberId);
+        chatService.send(rideId, request, memberId, chatSocketHandler.findViewerIds(rideId));
         // 저장이 끝난 뒤에 알려야 받은 쪽에서 새 메시지를 볼 수 있다.
         chatSocketHandler.notifyChanged(rideId);
     }

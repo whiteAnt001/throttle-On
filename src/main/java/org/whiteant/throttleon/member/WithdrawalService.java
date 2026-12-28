@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.whiteant.throttleon.auth.AuthService;
 import org.whiteant.throttleon.block.BlockRepository;
+import org.whiteant.throttleon.notification.NotificationRepository;
 import org.whiteant.throttleon.report.ReportRepository;
 import org.whiteant.throttleon.report.ReportTarget;
 import org.whiteant.throttleon.ride.RideService;
@@ -21,6 +22,7 @@ public class WithdrawalService {
     private final MemberRepository memberRepository;
     private final BlockRepository blockRepository;
     private final ReportRepository reportRepository;
+    private final NotificationRepository notificationRepository;
     private final RideService rideService;
     private final AuthService authService;
     private final Clock clock;
@@ -36,6 +38,7 @@ public class WithdrawalService {
         reportRepository.findByTargetTypeAndTargetIdAndResolvedAtIsNull(ReportTarget.MEMBER, memberId)
                 .forEach(report -> report.resolve(now));
         blockRepository.deleteAllOf(memberId);
+        notificationRepository.deleteByMemberId(memberId);
         authService.logoutAll(memberId);
     }
 }

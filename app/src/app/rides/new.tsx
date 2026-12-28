@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMe, loginStep } from '@/api/auth';
 import { saveError } from '@/api/client';
+import { registerPush } from '@/api/push';
 import { createRide, regions, type Kind, type Region } from '@/api/rides';
 import { KindPicker } from '@/components/kind-picker';
 import { OptionPicker } from '@/components/option-picker';
@@ -78,6 +79,7 @@ export default function NewRideScreen() {
         capacity,
         comment: comment.trim(),
       });
+      registerPush(true);
       router.replace({ pathname: '/rides/[id]', params: { id: ride.id } });
     } catch (e) {
       const step = loginStep(e, '/rides/new');

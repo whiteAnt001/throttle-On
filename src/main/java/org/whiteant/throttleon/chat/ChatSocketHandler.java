@@ -10,12 +10,15 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.whiteant.throttleon.auth.AuthService;
+import org.whiteant.throttleon.notification.NotificationService;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * 새 메시지가 있다는 신호만 보낸다. 내용은 앱이 API로 가져가므로 참여, 차단, 신고 여부를 매번 다시 확인한다.
@@ -32,12 +35,13 @@ public class ChatSocketHandler extends TextWebSocketHandler {
 
     private final AuthService authService;
     private final ChatService chatService;
+    private final NotificationService notificationService;
     private final JsonMapper jsonMapper;
 
     /** 세션 ID별로 보고 있는 벙 */
     private final Map<String, Viewer> viewers = new ConcurrentHashMap<>();
 
-    private record Viewer(Long rideId, WebSocketSession session) {
+    private record Viewer(Long rideId, Long memberId, WebSocketSession session) {
     }
 
     record EnterRequest(String token, Long rideId) {
@@ -45,14 +49,16 @@ public class ChatSocketHandler extends TextWebSocketHandler {
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
-        if (!canEnter(message)) {
+        Long memberId = findEnteringMemberId(message);
+        if (memberId == null) {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
         Long rideId = jsonMapper.readValue(message.getPayload(), EnterRequest.class).rideId();
-        Viewer viewer = new Viewer(rideId,
+        Viewer viewer = new Viewer(rideId, memberId,
                 new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT));
         viewers.put(session.getId(), viewer);
+        notificationService.readChat(memberId, rideId);
         // 연결하는 사이에 온 메시지를 놓치지 않게 한 번 불러오게 한다.
         notifyChanged(viewer);
     }
@@ -60,6 +66,13 @@ public class ChatSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         viewers.remove(session.getId());
+    }
+
+    public Set<Long> findViewerIds(Long rideId) {
+        return viewers.values().stream()
+                .filter(viewer -> viewer.rideId().equals(rideId))
+                .map(Viewer::memberId)
+                .collect(Collectors.toSet());
     }
 
     public void notifyChanged(Long rideId) {
@@ -77,20 +90,21 @@ public class ChatSocketHandler extends TextWebSocketHandler {
         }
     }
 
-    private boolean canEnter(TextMessage message) {
+    /** 들어올 수 없으면 null */
+    private Long findEnteringMemberId(TextMessage message) {
         try {
             EnterRequest request = jsonMapper.readValue(message.getPayload(), EnterRequest.class);
             if (request.token() == null || request.rideId() == null) {
-                return false;
+                return null;
             }
             Long memberId = authService.findMemberId(request.token()).orElse(null);
             if (memberId == null) {
-                return false;
+                return null;
             }
             chatService.checkOpen(request.rideId(), memberId);
-            return true;
+            return memberId;
         } catch (JacksonException | ResponseStatusException e) {
-            return false;
+            return null;
         }
     }
 }

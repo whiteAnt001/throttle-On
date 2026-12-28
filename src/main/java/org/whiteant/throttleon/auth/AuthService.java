@@ -16,7 +16,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -79,6 +81,21 @@ public class AuthService {
     public void logoutAll(Long memberId) {
         loginCodeRepository.deleteByMemberId(memberId);
         authTokenRepository.deleteByMemberId(memberId);
+    }
+
+    /** 같은 기기에서 전에 로그인한 사람에게 갈 알림이 오지 않도록, 그 기기의 이전 연결은 끊는다. */
+    public void registerPushToken(String token, String pushToken) {
+        authTokenRepository.removePushToken(pushToken);
+        authTokenRepository.updatePushToken(hash(token), pushToken);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<String> findPushTokens(Collection<Long> memberIds) {
+        return authTokenRepository.findPushTokens(memberIds, LocalDateTime.now(clock));
+    }
+
+    public void removePushToken(String pushToken) {
+        authTokenRepository.removePushToken(pushToken);
     }
 
     private String randomValue() {

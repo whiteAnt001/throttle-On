@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getMe, loginStep } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import type { Member } from '@/api/members';
+import { registerPush } from '@/api/push';
 import { getHostReviews, type ReviewSummary } from '@/api/reviews';
 import { cancelRide, formatDate, getGuests, getRide, joinRide, leaveRide, type Ride } from '@/api/rides';
 import { KindIcon } from '@/components/kind-icon';
@@ -105,7 +106,14 @@ export default function RideDetailScreen() {
     }
   };
 
-  const join = () => change(joinRide, '참여하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  // 알림이 필요해지는 때라 참여한 다음에 권한을 묻는다.
+  const joinAndRegister = async (rideId: number) => {
+    const joinedRide = await joinRide(rideId);
+    registerPush(true);
+    return joinedRide;
+  };
+  const join = () =>
+    change(joinAndRegister, '참여하지 못했어요. 잠시 후 다시 시도해 주세요.');
   const leave = () =>
     change(isHost ? cancelRide : leaveRide, '취소하지 못했어요. 잠시 후 다시 시도해 주세요.');
 

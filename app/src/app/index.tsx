@@ -1,9 +1,10 @@
 import { Link, useFocusEffect } from 'expo-router';
-import { Plus, UserRound } from 'lucide-react-native';
+import { Bell, Plus, UserRound } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getNotifications } from '@/api/notifications';
 import { getTodayRides, type Kind, type Region, type Ride } from '@/api/rides';
 import { FeaturedRide } from '@/components/featured-ride';
 import { KindPicker } from '@/components/kind-picker';
@@ -16,6 +17,7 @@ export default function HomeScreen() {
   const [region, setRegion] = useState<Region>();
   const [kind, setKind] = useState<Kind>();
   const [failed, setFailed] = useState(false);
+  const [hasNew, setHasNew] = useState(false);
 
   const load = useCallback(() => {
     setFailed(false);
@@ -25,6 +27,10 @@ export default function HomeScreen() {
         setRides(undefined);
         setFailed(true);
       });
+    // 로그인하지 않았으면 새 알림이 없는 것으로 본다.
+    getNotifications()
+      .then((loaded) => setHasNew(loaded.some(({ isRead }) => !isRead)))
+      .catch(() => setHasNew(false));
   }, []);
 
   useFocusEffect(load);
@@ -38,6 +44,14 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View>
           <RegionPicker value={region} onChange={setRegion} />
+          <Link href="/notifications" asChild>
+            <Pressable
+              accessibilityLabel={hasNew ? '알림, 새 알림 있음' : '알림'}
+              style={styles.bell}>
+              <Bell size={22} color={colors.accent} strokeWidth={1.5} />
+              {hasNew && <View style={styles.dot} />}
+            </Pressable>
+          </Link>
           <Link href="/profile" asChild>
             <Pressable accessibilityLabel="내 프로필" style={styles.profile}>
               <UserRound size={22} color={colors.accent} strokeWidth={1.5} />
@@ -110,6 +124,24 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bell: {
+    position: 'absolute',
+    top: 0,
+    right: 35,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: {
+    position: 'absolute',
+    top: 11,
+    right: 12,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
   },
   retry: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
   retryText: { color: colors.accent, fontFamily: font.medium, fontSize: fontSize.body },

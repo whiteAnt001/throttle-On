@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
 import { ApiError, baseUrl, request } from '@/api/client';
+import { registerPush } from '@/api/push';
 import { clearToken, saveToken } from '@/api/token';
 
 export type Me = { id: number; nickname: string | null; bike: string | null; intro: string; isAdmin: boolean };
@@ -62,6 +63,7 @@ export async function finishLogin(code: string): Promise<string | undefined> {
     body: { code, verifier },
   });
   await saveToken(token);
+  registerPush(false);
   return returnTo;
 }
 
@@ -71,6 +73,7 @@ export async function devLogin(number: number) {
   if (!response.ok) throw new ApiError(response.status, '');
   const { token } = await response.json();
   await saveToken(token);
+  registerPush(false);
 }
 
 export function getMe() {

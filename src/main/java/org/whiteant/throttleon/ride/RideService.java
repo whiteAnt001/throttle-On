@@ -10,11 +10,15 @@ import org.whiteant.throttleon.block.BlockService;
 import org.whiteant.throttleon.member.Member;
 import org.whiteant.throttleon.member.MemberResponse;
 import org.whiteant.throttleon.member.MemberService;
+import org.whiteant.throttleon.notification.NotificationKind;
+import org.whiteant.throttleon.notification.NotificationService;
 import org.whiteant.throttleon.report.BannedWords;
 import org.whiteant.throttleon.report.Report;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -23,10 +27,13 @@ import java.util.List;
 public class RideService {
 
     private static final Long ANONYMOUS = -1L;
+    private static final Duration REMIND_BEFORE = Duration.ofHours(1);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     private final RideRepository rideRepository;
     private final MemberService memberService;
     private final BlockService blockService;
+    private final NotificationService notificationService;
     private final Clock clock;
 
     /** 오늘 아직 출발하지 않은 벙. 신고가 쌓였거나 내가 신고한 벙은 뺀다. */
@@ -93,6 +100,10 @@ public class RideService {
                 .comment(request.comment().strip())
                 .host(host)
                 .build());
+        // 곧 출발하는 벙을 방금 만든 사람에게 또 알리지 않는다.
+        if (!departureAt.isAfter(now.plus(REMIND_BEFORE))) {
+            ride.remind(now);
+        }
         return RideResponse.of(ride, memberId, now, relation.hasBlockedMember(ride));
     }
 
@@ -112,6 +123,7 @@ public class RideService {
                 throw conflict("자리가 모두 찼어요.");
             }
             ride.join(memberId);
+            notifyHost(NotificationKind.JOINED, ride, "한 분이 참여했어요.");
         }
         return RideResponse.of(ride, memberId, now, relation.hasBlockedMember(ride));
     }
@@ -127,6 +139,7 @@ public class RideService {
         if (ride.isJoinedBy(memberId)) {
             checkChangeable(ride, now);
             ride.leave(memberId);
+            notifyHost(NotificationKind.LEFT, ride, "한 분이 참여를 취소했어요.");
         }
         return RideResponse.of(ride, memberId, now, relation.hasBlockedMember(ride));
     }
@@ -140,7 +153,7 @@ public class RideService {
             throw conflict("여는 사람만 취소할 수 있어요.");
         }
         checkChangeable(ride, now);
-        ride.cancel(now);
+        cancel(ride, now, memberId);
         return RideResponse.of(ride, memberId, now, relation.hasBlockedMember(ride));
     }
 
@@ -149,7 +162,7 @@ public class RideService {
         LocalDateTime now = LocalDateTime.now(clock);
         Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
         checkChangeable(ride, now);
-        ride.cancel(now);
+        cancel(ride, now, null);
     }
 
     /** 정지된 회원이 연 벙은 취소하고, 참여한 벙에서는 뺀다. 이미 출발한 벙은 그대로 둔다. */
@@ -159,11 +172,38 @@ public class RideService {
         for (Long id : rideRepository.findOpenIdsJoinedBy(memberId, now)) {
             Ride ride = rideRepository.findWithLockById(id).orElseThrow(this::notFound);
             if (ride.isHostedBy(memberId)) {
-                ride.cancel(now);
+                cancel(ride, now, memberId);
             } else {
                 ride.leave(memberId);
+                notifyHost(NotificationKind.LEFT, ride, "한 분이 참여를 취소했어요.");
             }
         }
+    }
+
+    /** 출발이 한 시간 안으로 다가온 벙의 참여자에게 한 번만 알린다. */
+    @Transactional
+    public void remindDeparture() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        for (Long id : rideRepository.findIdsToRemind(now, now.plus(REMIND_BEFORE))) {
+            // 그사이 취소됐을 수 있어 잠근 뒤 다시 확인한다.
+            rideRepository.findWithLockById(id).filter(ride -> ride.needsReminder(now)).ifPresent(ride -> {
+                ride.remind(now);
+                notificationService.send(NotificationKind.DEPARTURE_SOON, ride, ride.getMemberIds(),
+                        "곧 %s에 출발해요. 집결지를 확인해 주세요.".formatted(ride.getDepartureAt().format(TIME)));
+            });
+        }
+    }
+
+    /** @param canceledBy 직접 취소해서 알릴 필요가 없는 회원. 운영자가 취소했으면 null */
+    private void cancel(Ride ride, LocalDateTime now, Long canceledBy) {
+        ride.cancel(now);
+        notificationService.send(NotificationKind.RIDE_CANCELED, ride,
+                ride.getMemberIds().stream().filter(id -> !id.equals(canceledBy)).toList(), "벙이 취소됐어요.");
+    }
+
+    private void notifyHost(NotificationKind kind, Ride ride, String text) {
+        notificationService.send(kind, ride, List.of(ride.getHost().getId()),
+                "%s 지금 %d/%d명이에요.".formatted(text, ride.getMemberIds().size(), ride.getCapacity()));
     }
 
     private void checkChangeable(Ride ride, LocalDateTime now) {

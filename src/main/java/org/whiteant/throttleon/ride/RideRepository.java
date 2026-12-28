@@ -32,6 +32,9 @@ public interface RideRepository extends JpaRepository<Ride, Long> {
     @Query("select r.id from Ride r where :memberId member of r.memberIds and r.departureAt > :now and r.canceledAt is null order by r.id")
     List<Long> findOpenIdsJoinedBy(Long memberId, LocalDateTime now);
 
+    @Query("select r.id from Ride r where r.departureAt > :now and r.departureAt <= :until and r.canceledAt is null and r.remindedAt is null order by r.id")
+    List<Long> findIdsToRemind(LocalDateTime now, LocalDateTime until);
+
     @Query("select r from Ride r where :memberId member of r.memberIds and r.departureAt <= :now and r.canceledAt is null order by r.departureAt desc")
     List<Ride> findPast(Long memberId, LocalDateTime now, Limit limit);
 

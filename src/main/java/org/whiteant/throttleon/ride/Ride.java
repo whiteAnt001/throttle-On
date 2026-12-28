@@ -66,6 +66,9 @@ public class Ride {
     /** 취소하지 않은 벙은 null */
     private LocalDateTime canceledAt;
 
+    /** 출발 전 알림을 보냈거나 보낼 필요가 없으면 그 시각, 아직이면 null */
+    private LocalDateTime remindedAt;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Member host;
 
@@ -125,5 +128,13 @@ public class Ride {
 
     public void cancel(LocalDateTime now) {
         canceledAt = now;
+    }
+
+    public boolean needsReminder(LocalDateTime now) {
+        return remindedAt == null && !isCanceled() && !isDeparted(now);
+    }
+
+    public void remind(LocalDateTime now) {
+        remindedAt = now;
     }
 }
